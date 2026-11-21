@@ -1,9 +1,10 @@
 'use client';
 
 import { motion } from 'framer-motion';
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { formatDistanceToNow } from 'date-fns';
-import { siteConfig } from '@/lib/site-config';
+import { languageColor } from '@/lib/language-colors';
+import { useGithubData } from '@/hooks/use-github-data';
 import { RevealHeading } from './RevealHeading';
 
 interface FeaturedProject {
@@ -114,20 +115,12 @@ interface ProjectsSectionProps {
   username: string;
 }
 
-const languageColors: Record<string, string> = {
-  TypeScript: '#3178c6',
-  JavaScript: '#f7df1e',
-  Python: '#3776ab',
-  Java: '#b07219',
-  'C++': '#f34b7d',
-  Go: '#00add8',
-  Rust: '#dea584',
-  Ruby: '#cc342d',
-  PHP: '#4f5d95',
-  HTML: '#e34c26',
-  CSS: '#563d7c',
-  Shell: '#89e051',
-};
+/** Lower-cased repo names shown in the grid (module scope — rebuilt every render). */
+const featuredRepos = new Set([
+  'hybrid-retrieval-based-conversational-assistant-for-university-admissions',
+  'full-time-employee',
+  'nlp-based-grammar-and-spelling-error-detection',
+]);
 
 const ProjectCard = ({ project, index }: { project: Project; index: number }) => (
   <motion.a
@@ -150,7 +143,7 @@ const ProjectCard = ({ project, index }: { project: Project; index: number }) =>
     {/* Colour bar by language */}
     <div
       className="h-0.5 w-full"
-      style={{ background: project.language ? (languageColors[project.language] || 'var(--ed-accent)') : 'var(--ed-border)' }}
+      style={{ background: project.language ? languageColor(project.language, 'var(--ed-accent)') : 'var(--ed-border)' }}
     />
 
     <div className="p-6">
@@ -192,7 +185,7 @@ const ProjectCard = ({ project, index }: { project: Project; index: number }) =>
           <div className="flex items-center gap-1.5">
             <span
               className="w-2 h-2 rounded-full"
-              style={{ background: languageColors[project.language] || '#6b7280' }}
+              style={{ background: languageColor(project.language, '#6b7280') }}
             />
             {project.language}
           </div>
@@ -211,38 +204,11 @@ const ProjectCard = ({ project, index }: { project: Project; index: number }) =>
 );
 
 export function ProjectsSection({ username }: ProjectsSectionProps) {
-  const [projects, setProjects] = useState<Project[]>([]);
-  const [loading, setLoading] = useState(true);
+  const { data, loading, error } = useGithubData<Project[]>(
+    `/api/github/repos?username=${username}`,
+  );
+  const projects = data ?? [];
   const [filter, setFilter] = useState<'all' | 'starred' | 'recent'>('all');
-  const [error, setError] = useState<string | null>(null);
-
-  useEffect(() => {
-    let isActive = true;
-    const fetchProjects = async () => {
-      try {
-        const response = await fetch(`/api/github/repos?username=${username}`, { cache: 'no-store' });
-        const data = await response.json();
-        if (response.ok) {
-          if (isActive) { setProjects(data); setError(null); }
-          return;
-        }
-        throw new Error(data.error || 'Failed to fetch projects.');
-      } catch (err) {
-        if (isActive) setError(err instanceof Error ? err.message : 'Failed to fetch projects.');
-      } finally {
-        if (isActive) setLoading(false);
-      }
-    };
-    fetchProjects();
-    const id = window.setInterval(fetchProjects, siteConfig.refreshIntervalMs);
-    return () => { isActive = false; window.clearInterval(id); };
-  }, [username]);
-
-  const featuredRepos = new Set([
-    'hybrid-retrieval-based-conversational-assistant-for-university-admissions',
-    'full-time-employee',
-    'nlp-based-grammar-and-spelling-error-detection',
-  ]);
 
   const filtered = projects
     .filter((p) => !p.fork && !p.archived && featuredRepos.has(p.name.toLowerCase()))

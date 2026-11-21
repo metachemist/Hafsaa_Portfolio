@@ -2,6 +2,7 @@
 
 import { motion } from 'framer-motion';
 import { useState, useEffect } from 'react';
+import { getLenis } from '@/components/SmoothScroll';
 
 interface NavigationProps {
   sections: { id: string; label: string }[];
@@ -12,27 +13,50 @@ export function Navigation({ sections }: NavigationProps) {
   const [scrolled, setScrolled] = useState(false);
 
   useEffect(() => {
-    const handleScroll = () => {
+    // Resolve the DOM nodes once instead of on every scroll event.
+    const targets = sections
+      .map((section) => ({ id: section.id, el: document.getElementById(section.id) }))
+      .filter((t): t is { id: string; el: HTMLElement } => t.el !== null);
+
+    let frame = 0;
+
+    const update = () => {
+      frame = 0;
       setScrolled(window.scrollY > 40);
+
       const scrollPosition = window.scrollY + window.innerHeight / 3;
-      for (const section of sections) {
-        const element = document.getElementById(section.id);
-        if (element) {
-          const { offsetTop, offsetHeight } = element;
-          if (scrollPosition >= offsetTop && scrollPosition < offsetTop + offsetHeight) {
-            setActiveSection(section.id);
-            break;
-          }
+      for (const { id, el } of targets) {
+        const { offsetTop, offsetHeight } = el;
+        if (scrollPosition >= offsetTop && scrollPosition < offsetTop + offsetHeight) {
+          setActiveSection(id);
+          break;
         }
       }
     };
 
-    window.addEventListener('scroll', handleScroll);
-    return () => window.removeEventListener('scroll', handleScroll);
+    // Coalesce scroll bursts into one rAF callback — Lenis fires scroll
+    // events on every animation frame, and this handler is not cheap.
+    const onScroll = () => {
+      if (frame === 0) frame = requestAnimationFrame(update);
+    };
+
+    update(); // set the initial state without waiting for a scroll
+    window.addEventListener('scroll', onScroll, { passive: true });
+    return () => {
+      window.removeEventListener('scroll', onScroll);
+      if (frame !== 0) cancelAnimationFrame(frame);
+    };
   }, [sections]);
 
   const scrollToSection = (id: string) => {
-    document.getElementById(id)?.scrollIntoView({ behavior: 'smooth' });
+    const el = document.getElementById(id);
+    if (!el) return;
+
+    // Drive Lenis when it owns the scroll — a native smooth scrollIntoView
+    // runs its own animation that Lenis's rAF loop keeps overriding.
+    const lenis = getLenis();
+    if (lenis) lenis.scrollTo(el);
+    else el.scrollIntoView({ behavior: 'smooth' });
   };
 
   return (
@@ -75,7 +99,7 @@ export function Navigation({ sections }: NavigationProps) {
 
         <a
           href="#contact"
-          onClick={(e) => { e.preventDefault(); document.getElementById('contact')?.scrollIntoView({ behavior: 'smooth' }); }}
+          onClick={(e) => { e.preventDefault(); scrollToSection('contact'); }}
           className="text-sm transition-opacity hover:opacity-60"
           style={{ color: 'var(--ed-muted)', fontFamily: 'var(--font-sans), sans-serif' }}
         >

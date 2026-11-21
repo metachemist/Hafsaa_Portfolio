@@ -1,9 +1,8 @@
 'use client';
 
 import { motion } from 'framer-motion';
-import { useEffect, useState } from 'react';
 import { formatDistanceToNow } from 'date-fns';
-import { siteConfig } from '@/lib/site-config';
+import { useGithubData } from '@/hooks/use-github-data';
 
 interface Activity {
   id: string;
@@ -55,28 +54,10 @@ const typeSymbol: Record<string, string> = {
 };
 
 export function ActivityFeed({ username }: ActivityFeedProps) {
-  const [activities, setActivities] = useState<Activity[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
-
-  useEffect(() => {
-    let isActive = true;
-    const fetch_ = async () => {
-      try {
-        const res = await fetch(`/api/github/activity?username=${username}`, { cache: 'no-store' });
-        const data = await res.json();
-        if (res.ok && isActive) { setActivities(data.slice(0, 6)); setError(null); }
-        else if (!res.ok) throw new Error(data.error || 'Failed to fetch activities.');
-      } catch (err) {
-        if (isActive) setError(err instanceof Error ? err.message : 'Failed to fetch activities.');
-      } finally {
-        if (isActive) setLoading(false);
-      }
-    };
-    fetch_();
-    const id = window.setInterval(fetch_, siteConfig.refreshIntervalMs);
-    return () => { isActive = false; window.clearInterval(id); };
-  }, [username]);
+  const { data, loading, error } = useGithubData<Activity[]>(
+    `/api/github/activity?username=${username}`,
+  );
+  const activities = (data ?? []).slice(0, 6);
 
   const repoUrl = (a: Activity) =>
     a.repo.url.startsWith('https://api.github.com/repos/')

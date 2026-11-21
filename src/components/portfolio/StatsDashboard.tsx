@@ -2,7 +2,7 @@
 
 import { motion } from 'framer-motion';
 import { useEffect, useState } from 'react';
-import { siteConfig } from '@/lib/site-config';
+import { useGithubData } from '@/hooks/use-github-data';
 
 interface Stats {
   totalRepos: number;
@@ -19,22 +19,43 @@ interface StatsDashboardProps {
   username: string;
 }
 
+const ZERO_STATS: Stats = {
+  totalRepos: 0, totalStars: 0, totalForks: 0, followers: 0,
+  following: 0, currentStreak: 0, longestStreak: 0, totalContributions: 0,
+};
+
+/**
+ * Counts up to `value` over 2s.
+ *
+ * Used to be a `setInterval` firing 50 times per stat (300 state updates across
+ * the grid for one data load). A single `requestAnimationFrame` loop is smoother,
+ * stops on its own when the tab is backgrounded, and honours reduced-motion —
+ * in that case `display` stays null and the real value renders directly.
+ */
 const AnimatedNumber = ({ value }: { value: number }) => {
-  const [display, setDisplay] = useState(0);
+  const [display, setDisplay] = useState<number | null>(null);
+
   useEffect(() => {
-    const steps = 50;
-    const step = value / steps;
-    let current = 0;
-    let i = 0;
-    const id = setInterval(() => {
-      i++;
-      current = Math.min(Math.round(step * i), value);
-      setDisplay(current);
-      if (i >= steps) clearInterval(id);
-    }, 2000 / steps);
-    return () => clearInterval(id);
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      return;
+    }
+
+    const duration = 2000;
+    const start = performance.now();
+    let frame = 0;
+
+    const tick = (now: number) => {
+      const t = Math.min((now - start) / duration, 1);
+      const eased = 1 - Math.pow(1 - t, 3); // ease-out
+      setDisplay(Math.round(value * eased));
+      if (t < 1) frame = requestAnimationFrame(tick);
+    };
+
+    frame = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(frame);
   }, [value]);
-  return <>{display.toLocaleString()}</>;
+
+  return <>{(display ?? value).toLocaleString()}</>;
 };
 
 const statItems = (stats: Stats) => [
@@ -47,28 +68,8 @@ const statItems = (stats: Stats) => [
 ];
 
 export function StatsDashboard({ username }: StatsDashboardProps) {
-  const [stats, setStats] = useState<Stats>({
-    totalRepos: 0, totalStars: 0, totalForks: 0, followers: 0,
-    following: 0, currentStreak: 0, longestStreak: 0, totalContributions: 0,
-  });
-  const [error, setError] = useState<string | null>(null);
-
-  useEffect(() => {
-    let isActive = true;
-    const fetch_ = async () => {
-      try {
-        const res = await fetch(`/api/github/stats?username=${username}`, { cache: 'no-store' });
-        const data = await res.json();
-        if (res.ok && isActive) { setStats((p) => ({ ...p, ...data })); setError(null); }
-        else if (!res.ok) throw new Error(data.error || 'Failed to fetch stats.');
-      } catch (err) {
-        if (isActive) setError(err instanceof Error ? err.message : 'Failed to fetch stats.');
-      }
-    };
-    fetch_();
-    const id = window.setInterval(fetch_, siteConfig.refreshIntervalMs);
-    return () => { isActive = false; window.clearInterval(id); };
-  }, [username]);
+  const { data, error } = useGithubData<Stats>(`/api/github/stats?username=${username}`);
+  const stats = data ?? ZERO_STATS;
 
   return (
     <section id="stats" className="py-24 px-6" style={{ borderTop: '1px solid var(--ed-border)' }}>

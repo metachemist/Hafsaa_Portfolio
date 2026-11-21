@@ -1,30 +1,9 @@
 import { GraphQLClient, gql } from 'graphql-request';
+import { languageColors } from '@/lib/language-colors';
 
 const GITHUB_GRAPHQL_API = 'https://api.github.com/graphql';
 const GITHUB_REST_API = 'https://api.github.com';
 const GITHUB_ACCEPT_HEADER = 'application/vnd.github+json';
-
-const languageColors: Record<string, string> = {
-  TypeScript: '#3178c6',
-  JavaScript: '#f7df1e',
-  Python: '#3776ab',
-  Java: '#b07219',
-  'C++': '#f34b7d',
-  'C#': '#239120',
-  Go: '#00add8',
-  Rust: '#dea584',
-  Ruby: '#cc342d',
-  PHP: '#4f5d95',
-  HTML: '#e34c26',
-  CSS: '#563d7c',
-  SCSS: '#c6538c',
-  Shell: '#89e051',
-  Vue: '#41b883',
-  Kotlin: '#A97BFF',
-  Swift: '#F05138',
-  Dart: '#00B4AB',
-  Jupyter: '#F37626',
-};
 
 const getGitHubToken = (): string | null => process.env.GITHUB_TOKEN || null;
 
@@ -39,18 +18,33 @@ const createRestHeaders = (headers?: HeadersInit): HeadersInit => {
   };
 };
 
-const createGraphQLClient = () => {
+let graphqlClient: GraphQLClient | null = null;
+
+/**
+ * Returns a process-wide GraphQL client, creating it on first use.
+ *
+ * Previously every call to `getContributionsForRange` built a brand-new
+ * `GraphQLClient` (and a new HTTP connection). Since a single page load fires
+ * several contribution queries, that meant several redundant connections for
+ * identical work. The token is read once at creation; if `GITHUB_TOKEN` is not
+ * set the caller gets the same explicit error as before.
+ */
+const getGraphQLClient = (): GraphQLClient => {
+  if (graphqlClient) return graphqlClient;
+
   const token = getGitHubToken();
 
   if (!token) {
     throw new Error('GITHUB_TOKEN is required for contribution data.');
   }
 
-  return new GraphQLClient(GITHUB_GRAPHQL_API, {
+  graphqlClient = new GraphQLClient(GITHUB_GRAPHQL_API, {
     headers: {
       authorization: `Bearer ${token}`,
     },
   });
+
+  return graphqlClient;
 };
 
 const fetchGitHubREST = async (endpoint: string, options: RequestInit = {}) => {
@@ -69,11 +63,10 @@ const fetchGitHubREST = async (endpoint: string, options: RequestInit = {}) => {
 
 /**
  * Like fetchGitHubREST, but resolves to `fallback` instead of throwing when the
- * request fails. Used for supplementary activity data (commits, stars, forks)
- * where a single forbidden or empty endpoint should not fail the whole feed —
- * e.g. the stargazers endpoint returns 403 for fine-grained personal access
- * tokens, and /commits returns 409 for empty repositories. Pass `silent: true`
- * for calls where such a failure is expected so it doesn't spam the console.
+ * request fails. Used for supplementary feeds where an outage or a forbidden
+ * endpoint should not fail the whole page — e.g. an empty activity feed is
+ * better than a 500. Pass `silent: true` for calls where such a failure is
+ * expected so it doesn't spam the console.
  */
 const fetchGitHubRESTSafe = async <T>(
   endpoint: string,
@@ -154,42 +147,19 @@ export interface GitHubActivity {
   payload: Record<string, unknown>;
 }
 
-interface GitHubCommitAuthor {
-  login?: string;
-  avatar_url?: string;
-}
-
-interface GitHubCommitItem {
-  sha: string;
-  html_url: string;
-  commit: {
-    message: string;
-    author: {
-      date: string;
-      name: string;
-    };
-  };
-  author: GitHubCommitAuthor | null;
-}
-
-interface GitHubStargazerItem {
-  starred_at: string;
-  user: {
-    login: string;
-    avatar_url: string;
-  };
-}
-
-interface GitHubForkItem {
-  id: number;
-  created_at: string;
-  full_name: string;
-  html_url: string;
-  owner: {
-    login: string;
-    avatar_url: string;
-  };
-}
+/**
+ * Event types the activity feed knows how to render. Anything else returned
+ * by the events feed (ReleaseEvent, PublicEvent, SponsorshipEvent, …) is
+ * dropped so the feed never falls through to a meaningless "Updated" label.
+ */
+const SUPPORTED_ACTIVITY_TYPES = new Set([
+  'PushEvent',
+  'PullRequestEvent',
+  'IssuesEvent',
+  'CreateEvent',
+  'WatchEvent',
+  'ForkEvent',
+]);
 
 export interface GitHubStats {
   totalStars: number;
@@ -208,7 +178,7 @@ export async function getUser(username: string): Promise<GitHubUser> {
   return fetchGitHubREST(`/users/${username}`);
 }
 
-export async function getReposPage(
+async function getReposPage(
   username: string,
   page: number,
   perPage: number = 100,
@@ -218,29 +188,6 @@ export async function getReposPage(
   return fetchGitHubREST(
     `/users/${username}/repos?per_page=${perPage}&page=${page}&sort=${sort}&direction=${direction}`
   );
-}
-
-export async function getRepos(
-  username: string,
-  perPage: number = 100,
-  sort: 'created' | 'updated' | 'pushed' | 'full_name' = 'updated',
-  direction: 'asc' | 'desc' = 'desc'
-): Promise<GitHubRepo[]> {
-  const repos: GitHubRepo[] = [];
-  let page = 1;
-
-  while (true) {
-    const batch = await getReposPage(username, page, Math.min(perPage, 100), sort, direction);
-    repos.push(...batch);
-
-    if (batch.length < Math.min(perPage, 100) || repos.length >= perPage) {
-      break;
-    }
-
-    page += 1;
-  }
-
-  return repos.slice(0, perPage);
 }
 
 export async function getAllRepos(username: string): Promise<GitHubRepo[]> {
@@ -261,106 +208,28 @@ export async function getAllRepos(username: string): Promise<GitHubRepo[]> {
   return repos;
 }
 
+/**
+ * Recent activity for a user.
+ *
+ * Uses GitHub's single `/users/{username}/events` feed rather than the old
+ * approach of fanning out over the 5 most recently pushed repos and pulling
+ * commits + stargazers + forks for each (16 requests, and a 403 on every
+ * stargazers call for fine-grained tokens).
+ *
+ * One request now covers PushEvent, PullRequestEvent, IssuesEvent,
+ * CreateEvent, WatchEvent and ForkEvent — the exact set `ActivityFeed`
+ * renders.
+ */
 export async function getRecentRepoActivity(username: string): Promise<GitHubActivity[]> {
-  const repos = await getRepos(username, 8, 'pushed', 'desc');
-  const ownedRepos = repos.filter((repo) => !repo.fork && !repo.archived && !repo.disabled);
-  const recentRepos = ownedRepos.slice(0, 5);
-
-  const activityGroups = await Promise.all(
-    recentRepos.map(async (repo) => {
-      const [commits, stargazers, forks] = await Promise.all([
-        getRepoCommits(repo.full_name),
-        getRepoStargazers(repo.full_name),
-        getRepoForks(repo.full_name),
-      ]);
-
-      const commitActivities: GitHubActivity[] = commits.map((commit) => ({
-        id: `commit-${repo.id}-${commit.sha}`,
-        type: 'PushEvent',
-        actor: {
-          login: commit.author?.login || commit.commit.author.name || username,
-          avatar_url: commit.author?.avatar_url || '',
-        },
-        repo: {
-          name: repo.full_name,
-          url: repo.html_url,
-        },
-        created_at: commit.commit.author.date,
-        payload: {
-          commits: [
-            {
-              message: commit.commit.message.split('\n')[0],
-              sha: commit.sha,
-            },
-          ],
-          commitUrl: commit.html_url,
-        },
-      }));
-
-      const starActivities: GitHubActivity[] = stargazers.map((star) => ({
-        id: `star-${repo.id}-${star.user.login}-${star.starred_at}`,
-        type: 'WatchEvent',
-        actor: {
-          login: star.user.login,
-          avatar_url: star.user.avatar_url,
-        },
-        repo: {
-          name: repo.full_name,
-          url: repo.html_url,
-        },
-        created_at: star.starred_at,
-        payload: {},
-      }));
-
-      const forkActivities: GitHubActivity[] = forks.map((fork) => ({
-        id: `fork-${fork.id}`,
-        type: 'ForkEvent',
-        actor: {
-          login: fork.owner.login,
-          avatar_url: fork.owner.avatar_url,
-        },
-        repo: {
-          name: repo.full_name,
-          url: repo.html_url,
-        },
-        created_at: fork.created_at,
-        payload: {
-          forkee: {
-            full_name: fork.full_name,
-            html_url: fork.html_url,
-          },
-        },
-      }));
-
-      return [...commitActivities, ...starActivities, ...forkActivities];
-    })
+  const events = await fetchGitHubRESTSafe<GitHubActivity[]>(
+    `/users/${username}/events?per_page=30`,
+    []
   );
 
-  return activityGroups
-    .flat()
+  return events
+    .filter((event) => SUPPORTED_ACTIVITY_TYPES.has(event.type))
     .sort((a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime())
     .slice(0, 12);
-}
-
-async function getRepoCommits(fullName: string): Promise<GitHubCommitItem[]> {
-  return fetchGitHubRESTSafe(`/repos/${fullName}/commits?per_page=5`, []);
-}
-
-async function getRepoStargazers(fullName: string): Promise<GitHubStargazerItem[]> {
-  return fetchGitHubRESTSafe(
-    `/repos/${fullName}/stargazers?per_page=5`,
-    [],
-    {
-      headers: {
-        Accept: 'application/vnd.github.star+json',
-      },
-    },
-    true
-  );
-}
-
-async function getRepoForks(fullName: string): Promise<GitHubForkItem[]> {
-  return fetchGitHubRESTSafe(`/repos/${fullName}/forks?sort=newest&per_page=5`, []);
 }
 
 const CONTRIBUTIONS_QUERY = gql`
@@ -415,7 +284,7 @@ async function getContributionsForRange(
   username: string,
   range: ContributionRange
 ): Promise<ContributionData> {
-  const client = createGraphQLClient();
+  const client = getGraphQLClient();
   const data = await client.request<{
     user: {
       contributionsCollection: {

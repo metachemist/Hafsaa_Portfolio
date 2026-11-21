@@ -1,8 +1,8 @@
 'use client';
 
 import { motion } from 'framer-motion';
-import { useEffect, useState } from 'react';
-import { siteConfig } from '@/lib/site-config';
+import { useMemo } from 'react';
+import { useGithubData } from '@/hooks/use-github-data';
 
 interface ApiContributionDay {
   contributionCount: number;
@@ -13,6 +13,11 @@ interface ApiContributionDay {
 interface ApiContributionWeek {
   firstDay: string;
   contributionDays: ApiContributionDay[];
+}
+
+interface ApiContributionData {
+  totalContributions: number;
+  weeks: ApiContributionWeek[];
 }
 
 interface ContributionDay {
@@ -65,36 +70,30 @@ const formatMonthLabels = (weeks: ContributionWeek[]) => {
 };
 
 export function ContributionHeatmap({ username }: ContributionHeatmapProps) {
-  const [data, setData] = useState<ContributionData | null>(null);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
+  const { data: raw, loading, error } = useGithubData<ApiContributionData>(
+    `/api/github/contributions?username=${username}`,
+  );
 
-  useEffect(() => {
-    let isActive = true;
-    const fetch_ = async () => {
-      try {
-        const res = await fetch(`/api/github/contributions?username=${username}`, { cache: 'no-store' });
-        const result = await res.json();
-        if (!res.ok) throw new Error(result.error || 'Failed to fetch contributions.');
-        const weeks: ContributionWeek[] = (result.weeks as ApiContributionWeek[]).map((week) => ({
-          firstDay: week.firstDay,
-          days: Array.from({ length: 7 }).map((_, dayIdx) => {
-            const day = week.contributionDays[dayIdx];
-            if (!day) return { date: '', count: 0, level: 0 as const };
-            return { date: day.date, count: day.contributionCount, level: getLevel(day.contributionCount) };
-          }),
-        }));
-        if (isActive) { setData({ weeks, totalContributions: result.totalContributions || 0 }); setError(null); }
-      } catch (err) {
-        if (isActive) { setError(err instanceof Error ? err.message : 'Failed to fetch.'); setData(null); }
-      } finally {
-        if (isActive) setLoading(false);
-      }
-    };
-    fetch_();
-    const id = window.setInterval(fetch_, siteConfig.refreshIntervalMs);
-    return () => { isActive = false; window.clearInterval(id); };
-  }, [username]);
+  // Transform the API payload into render-ready cells. Kept out of the fetch so
+  // the store holds raw data and this stays a pure derivation of it.
+  const data = useMemo<ContributionData | null>(() => {
+    if (!raw) return null;
+
+    const weeks: ContributionWeek[] = raw.weeks.map((week) => ({
+      firstDay: week.firstDay,
+      days: Array.from({ length: 7 }).map((_, dayIdx) => {
+        const day = week.contributionDays[dayIdx];
+        if (!day) return { date: '', count: 0, level: 0 as const };
+        return {
+          date: day.date,
+          count: day.contributionCount,
+          level: getLevel(day.contributionCount),
+        };
+      }),
+    }));
+
+    return { weeks, totalContributions: raw.totalContributions || 0 };
+  }, [raw]);
 
   if (loading) {
     return (

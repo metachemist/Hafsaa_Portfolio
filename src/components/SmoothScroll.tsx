@@ -4,6 +4,16 @@ import { useEffect } from 'react';
 import Lenis from 'lenis';
 
 /**
+ * The live Lenis instance (null when scrolling is native — e.g. reduced
+ * motion, or before mount). Exposed so components that trigger scrolls
+ * (Navigation) can drive Lenis instead of fighting its rAF loop with
+ * native `scrollIntoView`.
+ */
+let lenisInstance: Lenis | null = null;
+
+export const getLenis = (): Lenis | null => lenisInstance;
+
+/**
  * Momentum smooth-scrolling via Lenis. Mounted once at the root.
  * Disabled entirely when the visitor prefers reduced motion — native
  * scrolling takes over and anchor jumps resolve instantly.
@@ -19,6 +29,7 @@ export function SmoothScroll() {
       easing: (t) => Math.min(1, 1.001 - Math.pow(2, -10 * t)),
       anchors: true,
     });
+    lenisInstance = lenis;
 
     let frame = 0;
     const raf = (time: number) => {
@@ -30,6 +41,7 @@ export function SmoothScroll() {
     return () => {
       cancelAnimationFrame(frame);
       lenis.destroy();
+      lenisInstance = null;
     };
   }, []);
 
