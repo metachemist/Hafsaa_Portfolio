@@ -8,7 +8,7 @@ export const siteConfig = {
   githubUsername: 'metachemist',
   linkedinUrl: 'https://www.linkedin.com/in/hafsashahid03/',
   githubUrl: 'https://github.com/metachemist',
-  avatarUrl: '/images/avatar-v2.jpeg',
+  avatarUrl: '/images/portrait.jpg',
   faviconUrl: '/images/favicon.png',
   resumeUrl: '/resume.pdf',
   refreshIntervalMs: 60_000,

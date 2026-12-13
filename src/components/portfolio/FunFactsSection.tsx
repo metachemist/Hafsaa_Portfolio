@@ -1,7 +1,7 @@
 'use client';
 
 import { motion } from 'framer-motion';
-import { RevealHeading } from './RevealHeading';
+import { SectionHeading } from './SectionHeading';
 
 const facts = [
   { n: '01', text: 'I started coding during lockdown and have not stopped since.' },
@@ -13,51 +13,33 @@ const facts = [
 
 export function FunFactsSection() {
   return (
-    <section id="funfacts" className="py-24 px-6" style={{ borderTop: '1px solid var(--ed-border)' }}>
-      <div className="container mx-auto max-w-6xl">
-        <RevealHeading
-          text="Fun Facts."
-          style={{
-            fontFamily: 'var(--font-serif), Playfair Display, serif',
-            fontSize: 'clamp(2.5rem, 5vw, 4rem)',
-            fontWeight: 600,
-            color: 'var(--ed-text)',
-            lineHeight: 1,
-            marginBottom: '3rem',
-          }}
+    <section id="funfacts" className="sc-section">
+      <div className="sc-wrap">
+        <SectionHeading
+          title="Off the clock."
+          aside={
+            <>
+              Five things you won&apos;t
+              <br /> find on my CV.
+            </>
+          }
         />
 
-        <div style={{ borderTop: '1px solid var(--ed-border)' }}>
+        <ol className="ff-list">
           {facts.map((fact, i) => (
-            <motion.div
+            <motion.li
               key={fact.n}
-              initial={{ opacity: 0, y: 10 }}
+              className="ff-item"
+              initial={{ opacity: 0, y: 16 }}
               whileInView={{ opacity: 1, y: 0 }}
-              viewport={{ once: true }}
-              transition={{ delay: i * 0.07 }}
-              className="flex items-baseline gap-8 py-6"
-              style={{ borderBottom: '1px solid var(--ed-border)' }}
+              viewport={{ once: true, margin: '-8% 0px' }}
+              transition={{ duration: 0.6, delay: i * 0.04, ease: [0.22, 1, 0.36, 1] }}
             >
-              <span
-                className="text-sm shrink-0 w-7"
-                style={{ color: 'var(--ed-accent)', fontFamily: 'var(--font-mono), monospace', opacity: 0.6 }}
-              >
-                {fact.n}
-              </span>
-              <p
-                style={{
-                  color: 'var(--ed-text)',
-                  fontFamily: 'var(--font-serif), Playfair Display, serif',
-                  fontSize: '1.0625rem',
-                  fontStyle: 'italic',
-                  lineHeight: '1.75',
-                }}
-              >
-                {fact.text}
-              </p>
-            </motion.div>
+              <span>{fact.n}</span>
+              <p>{fact.text}</p>
+            </motion.li>
           ))}
-        </div>
+        </ol>
       </div>
     </section>
   );

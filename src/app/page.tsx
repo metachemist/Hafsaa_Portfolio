@@ -15,15 +15,16 @@ import { siteConfig } from '@/lib/site-config';
 
 const sections = [
   { id: 'hero', label: 'Home' },
-  { id: 'projects', label: 'Work' },
-  { id: 'techstack', label: 'Skills' },
+  { id: 'projects', label: 'Projects' },
+  { id: 'techstack', label: 'Tech Stack' },
+  { id: 'stats', label: 'GitHub' },
   { id: 'education', label: 'Background' },
   { id: 'contact', label: 'Contact' },
 ];
 
 export default function Home() {
   return (
-    <main style={{ background: 'var(--ed-bg)', minHeight: '100vh' }}>
+    <main className="site" style={{ background: 'var(--ed-bg)', minHeight: '100vh' }}>
       <Navigation sections={sections} />
 
       <HeroSection

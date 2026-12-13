@@ -1,10 +1,10 @@
 'use client';
 
-import { motion, useScroll, useTransform, useReducedMotion } from 'framer-motion';
-import { useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import Image from 'next/image';
 import { siteConfig } from '@/lib/site-config';
-import { useHasMounted } from '@/hooks/use-has-mounted';
+import { CodeBackground } from './CodeBackground';
+import { WaveText } from './WaveText';
 
 interface HeroSectionProps {
   name: string;
@@ -15,241 +15,270 @@ interface HeroSectionProps {
   resumeUrl?: string;
 }
 
-export function HeroSection({ name, title, bio, avatarUrl, githubUrl, resumeUrl }: HeroSectionProps) {
+const TITLE_LINES = ['AI SYSTEMS', 'ENGINEER'];
+const FOCUS = '/LLM AGENTS & AI AUTOMATION';
+
+const HERO_CODE = `const hafsa = {
+  role: "AI Engineer & Automation Specialist",
+  location: "${siteConfig.location}",
+  stack: ["TypeScript", "Python", "Next.js", "FastAPI", "PostgreSQL"],
+  focus: ["LLM apps", "autonomous agents", "RAG", "n8n pipelines"],
+  shipsTo: "production",
+};
+
+async function runAgent(task) {
+  const context = await retrieve(task, { topK: 8 });
+  const plan = await llm.plan({ task, context });
+  for (const step of plan.steps) {
+    const result = await tools[step.tool](step.args);
+    memory.write({ step, result });
+  }
+  return llm.respond({ task, memory: memory.read() });
+}
+
+const rag = pipeline()
+  .load("docs/**/*.md")
+  .chunk({ size: 800, overlap: 120 })
+  .embed("text-embedding-3-large")
+  .store(pgvector("knowledge"));
+
+workflow("lead-intake")
+  .on("webhook")
+  .then(classify({ model: "claude" }))
+  .then(enrich)
+  .then(notify("slack"));
+
+export default function Portfolio() {
+  return <Agents prompt="build something useful" />;
+}
+`;
+
+function OpenMark() {
+  return (
+    <span className="hx-mark hx-mark-open" aria-hidden="true">
+      <svg viewBox="20 0 110 160" fill="none" stroke="currentColor" strokeWidth="16" strokeLinecap="square" strokeLinejoin="miter">
+        <path className="hx-mark-depth" d="M105 30 48 80 105 130" transform="translate(5 6)" />
+        <path d="M105 30 48 80 105 130" />
+      </svg>
+    </span>
+  );
+}
+
+function CloseMark() {
+  return (
+    <span className="hx-mark hx-mark-close" aria-hidden="true">
+      <svg viewBox="0 0 180 160" fill="none" stroke="currentColor" strokeWidth="16" strokeLinecap="square" strokeLinejoin="miter">
+        <path className="hx-mark-depth" d="M65 30 25 130M100 30 157 80 100 130" transform="translate(5 6)" />
+        <path d="M65 30 25 130M100 30 157 80 100 130" />
+      </svg>
+    </span>
+  );
+}
+
+/** Types `text` out once, terminal style. Starts empty on server and client. */
+function useTyped(text: string, delay = 900) {
+  const [typed, setTyped] = useState('');
+  useEffect(() => {
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      const id = setTimeout(() => setTyped(text), 0);
+      return () => clearTimeout(id);
+    }
+    let i = 0;
+    let timer: ReturnType<typeof setTimeout>;
+    const tick = () => {
+      i += 1;
+      setTyped(text.slice(0, i));
+      if (i < text.length) timer = setTimeout(tick, 38 + Math.random() * 40);
+    };
+    timer = setTimeout(tick, delay);
+    return () => clearTimeout(timer);
+  }, [text, delay]);
+  return typed;
+}
+
+/**
+ * The small hero portrait grows into the large biography portrait as the
+ * page scrolls. One "traveller" image is interpolated between the two slots;
+ * the slots keep their own images for no-JS and reduced-motion visitors.
+ */
+function usePortraitJourney() {
   const sectionRef = useRef<HTMLElement>(null);
-  // `useReducedMotion()` reports false during SSR; gate it behind mount so the
-  // first client render matches the server and hydration doesn't leave the
-  // parallax wrapper (and the headings inside it) stuck at opacity 0.
-  const prefersReducedMotion = useReducedMotion();
-  const hasMounted = useHasMounted();
-  const reduceMotion = prefersReducedMotion && hasMounted;
+  const fromRef = useRef<HTMLAnchorElement>(null);
+  const toRef = useRef<HTMLElement>(null);
+  const travellerRef = useRef<HTMLDivElement>(null);
 
-  const { scrollYProgress } = useScroll({
-    target: sectionRef,
-    offset: ['start start', 'end start'],
-  });
+  useEffect(() => {
+    const section = sectionRef.current;
+    const from = fromRef.current;
+    const to = toRef.current;
+    const traveller = travellerRef.current;
+    if (!section || !from || !to || !traveller) return;
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
 
-  const y = useTransform(scrollYProgress, [0, 1], [0, -90]);
-  const opacity = useTransform(scrollYProgress, [0, 0.85], [1, 0]);
-  const scale = useTransform(scrollYProgress, [0, 1], [1, 0.96]);
-  const parallaxStyle = reduceMotion ? undefined : { y, opacity, scale };
+    type Box = { x: number; y: number; w: number; h: number };
+    let a: Box = { x: 0, y: 0, w: 0, h: 0 };
+    let b: Box = a;
+    let start = 0;
+    let end = 1;
+    let frame = 0;
+
+    const boxOf = (el: Element): Box => {
+      const r = el.getBoundingClientRect();
+      const s = section.getBoundingClientRect();
+      return { x: r.left - s.left, y: r.top - s.top, w: r.width, h: r.height };
+    };
+
+    const ease = (t: number) => 1 - Math.pow(1 - t, 3);
+
+    const update = () => {
+      frame = 0;
+      const p = ease(Math.min(1, Math.max(0, (window.scrollY - start) / (end - start))));
+      const lerp = (k: keyof Box) => a[k] + (b[k] - a[k]) * p;
+      traveller.style.transform = `translate3d(${lerp('x')}px, ${lerp('y')}px, 0)`;
+      traveller.style.width = `${lerp('w')}px`;
+      traveller.style.height = `${lerp('h')}px`;
+      traveller.style.borderRadius = `${9 + 7 * p}px`;
+    };
+
+    const measure = () => {
+      a = boxOf(from);
+      b = boxOf(to);
+      const sectionTop = section.getBoundingClientRect().top + window.scrollY;
+      start = sectionTop;
+      // Arrive when the bio portrait is centred in the viewport (or as close as it gets).
+      end = Math.max(start + 1, sectionTop + b.y - Math.max(0, (window.innerHeight - b.h) / 2));
+      update();
+    };
+
+    const onScroll = () => {
+      if (frame === 0) frame = requestAnimationFrame(update);
+    };
+
+    section.dataset.journey = 'on';
+    measure();
+    const ro = new ResizeObserver(measure);
+    ro.observe(section);
+    window.addEventListener('scroll', onScroll, { passive: true });
+    return () => {
+      delete section.dataset.journey;
+      ro.disconnect();
+      window.removeEventListener('scroll', onScroll);
+      if (frame) cancelAnimationFrame(frame);
+    };
+  }, []);
+
+  return { sectionRef, fromRef, toRef, travellerRef };
+}
+
+export function HeroSection({ name, title, bio, avatarUrl, githubUrl, resumeUrl }: HeroSectionProps) {
+  const firstName = name.split(' ')[0];
+  const [rolePrimary, ...roleRest] = title.split(' & ');
+  const typed = useTyped(FOCUS);
+  const { sectionRef, fromRef, toRef, travellerRef } = usePortraitJourney();
+  let letterIndex = 0;
 
   return (
-    <section
-      ref={sectionRef}
-      id="hero"
-      className="relative min-h-screen flex flex-col justify-center px-6 pt-24 pb-20"
-    >
-      <motion.div className="container mx-auto max-w-6xl" style={parallaxStyle}>
+    <section id="hero" ref={sectionRef} className="hx-section">
+      <div className="hx">
+        <CodeBackground code={HERO_CODE} />
 
-        {/* Editorial masthead: huge "Portfolio" title */}
-        <div className="mb-10 pb-8" style={{ borderBottom: '1px solid var(--ed-border)' }}>
-          <motion.p
-            initial={{ opacity: 0, y: 10 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.45 }}
-            className="section-label mb-5"
-          >
-            Portfolio — {siteConfig.location}
-          </motion.p>
+        <div className="hx-wrap">
+          <div className="hx-heading">
+            <h1 className="hx-title" aria-label={`${TITLE_LINES.join(' ')}, ${name}`}>
+              {TITLE_LINES.map((line, li) => (
+                <span key={line} className="hx-line" aria-hidden="true">
+                  <span className="hx-word">
+                    {li === 0 && <OpenMark />}
+                    {line.split('').map((ch, i) =>
+                      ch === ' ' ? (
+                        <span key={i} className="hx-space" />
+                      ) : (
+                        <span key={i} className="hx-letter-window">
+                          <span className="hx-letter" style={{ '--i': letterIndex++ } as React.CSSProperties}>
+                            {ch}
+                          </span>
+                        </span>
+                      ),
+                    )}
+                    {li === TITLE_LINES.length - 1 && <CloseMark />}
+                  </span>
+                </span>
+              ))}
+            </h1>
+          </div>
 
-          <motion.h1
-            initial={{ opacity: 0, y: 20 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.6, delay: 0.06 }}
-            style={{
-              fontFamily: 'var(--font-serif), Playfair Display, Georgia, serif',
-              fontSize: 'clamp(5rem, 13vw, 12rem)',
-              fontStyle: 'italic',
-              fontWeight: 600,
-              lineHeight: 0.9,
-              letterSpacing: '-0.02em',
-              color: 'var(--ed-text)',
-            }}
-          >
-            Portfolio
-          </motion.h1>
+          <a href="#about-me" className="hx-portrait" ref={fromRef} aria-label={`About ${firstName}`}>
+            <Image src={avatarUrl} alt="" fill sizes="320px" priority />
+          </a>
 
-          <motion.div
-            initial={{ opacity: 0, y: 10 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.45, delay: 0.2 }}
-            className="flex flex-wrap items-baseline gap-x-3 gap-y-1 mt-4"
-          >
-            <span
-              style={{
-                fontFamily: 'var(--font-serif), Playfair Display, serif',
-                fontSize: '1.25rem',
-                fontWeight: 600,
-                color: 'var(--ed-text)',
-              }}
-            >
-              {name}
+          <div className="hx-foot">
+            <span className="hx-year">©{new Date().getFullYear()}</span>
+            <span className="hx-focus">
+              <span className="sr-only">{FOCUS}</span>
+              <span className="hx-terminal" aria-hidden="true">
+                {'{{ '}
+                {typed}
+                <span className={`hx-caret${typed.length === FOCUS.length ? ' done' : ''}`} />
+                {' }}'}
+              </span>
             </span>
-            <span style={{ color: 'var(--ed-border-strong)', fontSize: '1rem' }}>—</span>
-            <span
-              style={{
-                fontFamily: 'var(--font-sans), DM Sans, sans-serif',
-                fontSize: '0.875rem',
-                color: 'var(--ed-muted)',
-              }}
-            >
-              {title}
-            </span>
-          </motion.div>
+          </div>
         </div>
+      </div>
 
-        {/* Two columns: circular photo (left) | Hello intro (right) */}
-        <div className="grid grid-cols-1 lg:grid-cols-[auto_1fr] gap-12 lg:gap-20 items-start">
-
-          {/* Left: circular portrait */}
-          <motion.div
-            initial={{ opacity: 0, scale: 0.95 }}
-            animate={{ opacity: 1, scale: 1 }}
-            transition={{ duration: 0.6, delay: 0.15 }}
-            className="flex justify-center lg:justify-start"
-          >
-            <div
-              className="relative overflow-hidden"
-              style={{
-                width: 'clamp(200px, 25vw, 300px)',
-                height: 'clamp(200px, 25vw, 300px)',
-                borderRadius: '50%',
-                border: '1px solid var(--ed-border-strong)',
-                flexShrink: 0,
-              }}
-            >
-              <Image
-                src={avatarUrl}
-                alt={name}
-                fill
-                className="object-cover"
-                priority
-              />
-            </div>
-          </motion.div>
-
-          {/* Right: Hello, + bio + links */}
-          <div>
-            <motion.h2
-              initial={{ opacity: 0, y: 14 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.5, delay: 0.22 }}
-              style={{
-                fontFamily: 'var(--font-serif), Playfair Display, serif',
-                fontSize: 'clamp(3rem, 6vw, 5.5rem)',
-                fontWeight: 600,
-                lineHeight: 1,
-                color: 'var(--ed-text)',
-                marginBottom: '1.5rem',
-              }}
-            >
-              Hello,
-            </motion.h2>
-
-            <motion.p
-              initial={{ opacity: 0, y: 12 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.5, delay: 0.3 }}
-              style={{
-                fontFamily: 'var(--font-sans), DM Sans, sans-serif',
-                fontSize: '0.9375rem',
-                color: 'var(--ed-muted)',
-                lineHeight: 1.8,
-                maxWidth: '480px',
-                marginBottom: '2.5rem',
-              }}
-            >
-              {bio}
-            </motion.p>
-
-            <motion.div
-              initial={{ opacity: 0, y: 10 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.45, delay: 0.38 }}
-              className="flex flex-wrap items-center gap-3"
-            >
-              <a
-                href="#projects"
-                style={{
-                  background: 'var(--ed-text)',
-                  color: 'var(--ed-bg)',
-                  fontFamily: 'var(--font-sans), sans-serif',
-                  fontSize: '0.8125rem',
-                  fontWeight: 500,
-                  padding: '0.6rem 1.25rem',
-                  borderRadius: '0.25rem',
-                  textDecoration: 'none',
-                  transition: 'opacity 0.15s ease',
-                }}
-                onMouseEnter={(e) => (e.currentTarget.style.opacity = '0.8')}
-                onMouseLeave={(e) => (e.currentTarget.style.opacity = '1')}
-              >
-                View Work
-              </a>
-
-              <a
-                href={githubUrl}
-                target="_blank"
-                rel="noopener noreferrer"
-                style={{
-                  border: '1px solid var(--ed-border-strong)',
-                  color: 'var(--ed-text)',
-                  fontFamily: 'var(--font-sans), sans-serif',
-                  fontSize: '0.8125rem',
-                  fontWeight: 500,
-                  padding: '0.6rem 1.25rem',
-                  borderRadius: '0.25rem',
-                  textDecoration: 'none',
-                  transition: 'opacity 0.15s ease',
-                }}
-                onMouseEnter={(e) => (e.currentTarget.style.opacity = '0.6')}
-                onMouseLeave={(e) => (e.currentTarget.style.opacity = '1')}
-              >
-                GitHub
-              </a>
-
-              {resumeUrl && (
-                <a
-                  href={resumeUrl}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  style={{
-                    border: '1px solid var(--ed-border)',
-                    color: 'var(--ed-muted)',
-                    fontFamily: 'var(--font-sans), sans-serif',
-                    fontSize: '0.8125rem',
-                    fontWeight: 500,
-                    padding: '0.6rem 1.25rem',
-                    borderRadius: '0.25rem',
-                    textDecoration: 'none',
-                    transition: 'opacity 0.15s ease',
-                  }}
-                  onMouseEnter={(e) => (e.currentTarget.style.opacity = '0.6')}
-                  onMouseLeave={(e) => (e.currentTarget.style.opacity = '1')}
-                >
-                  Resume ↗
-                </a>
-              )}
-            </motion.div>
+      <div id="about-me" className="hx-wrap bx">
+        <div className="bx-intro">
+          <h2>
+            Hi, I&apos;m
+            <br /> {firstName}.
+          </h2>
+          <p className="bx-role">
+            {rolePrimary}
+            {roleRest.length > 0 && <span>&amp; {roleRest.join(' & ')}.</span>}
+          </p>
+          <div className="bx-current">
+            <span>Currently</span>
+            <p>
+              <strong>Shipping LLM apps &amp; agents</strong>
+              <br />
+              Open to AI engineering roles
+              <br />
+              <span>{siteConfig.location}</span>
+            </p>
           </div>
         </div>
 
-        {/* Scroll indicator */}
-        <motion.div
-          initial={{ opacity: 0 }}
-          animate={{ opacity: 1 }}
-          transition={{ delay: 1.1, duration: 0.5 }}
-          className="absolute bottom-8 left-1/2 -translate-x-1/2"
-        >
-          <motion.div
-            animate={{ y: [0, 6, 0] }}
-            transition={{ duration: 1.8, repeat: Infinity }}
-            className="w-px h-8"
-            style={{ background: 'linear-gradient(to bottom, transparent, var(--ed-muted))' }}
-          />
-        </motion.div>
-      </motion.div>
+        <figure className="bx-portrait" ref={toRef}>
+          <Image src={avatarUrl} alt={`Portrait of ${name}`} fill sizes="(max-width: 700px) 100vw, 360px" />
+        </figure>
+
+        <div className="bx-desc">
+          <p className="bx-lead">
+            I build <strong>LLM-powered apps</strong>, <strong>autonomous agents</strong> and{' '}
+            <strong>RAG pipelines</strong>, and wire up automations that run in production.
+          </p>
+          <p className="bx-body">{bio}</p>
+          <div className="bx-actions">
+            <a className="bx-btn primary wave-target" href="#projects">
+              <WaveText text="Explore projects" />
+              <span aria-hidden="true">↗</span>
+            </a>
+            <a className="bx-btn wave-target" href={githubUrl} target="_blank" rel="noopener noreferrer">
+              <WaveText text="GitHub" />
+            </a>
+            {resumeUrl && (
+              <a className="bx-btn wave-target" href={resumeUrl} target="_blank" rel="noopener noreferrer">
+                <WaveText text="Resume" />
+              </a>
+            )}
+          </div>
+        </div>
+      </div>
+
+      {/* The portrait that travels from the hero slot to the bio slot. */}
+      <div ref={travellerRef} className="hx-traveller" aria-hidden="true">
+        <Image src={avatarUrl} alt="" fill sizes="(max-width: 700px) 100vw, 360px" />
+      </div>
     </section>
   );
 }

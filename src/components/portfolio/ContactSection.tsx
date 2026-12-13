@@ -1,7 +1,10 @@
 'use client';
 
-import { motion } from 'framer-motion';
+import { useState, type FormEvent } from 'react';
+import { SiGithub } from 'react-icons/si';
+import { FaLinkedin } from 'react-icons/fa';
 import { RevealHeading } from './RevealHeading';
+import { WaveText } from './WaveText';
 
 interface ContactSectionProps {
   email: string;
@@ -10,106 +13,113 @@ interface ContactSectionProps {
   location: string;
 }
 
+function CopyIcon() {
+  return (
+    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <rect x="8" y="8" width="14" height="14" rx="2" />
+      <path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2" />
+    </svg>
+  );
+}
+
 export function ContactSection({ email, github, linkedin, location }: ContactSectionProps) {
-  const links = [
-    { label: 'Email', value: email, href: `mailto:${email}` },
-    { label: 'GitHub', value: 'github.com/metachemist', href: github },
-    { label: 'LinkedIn', value: 'linkedin.com/in/hafsashahid03', href: linkedin },
-    { label: 'Location', value: location, href: undefined },
-  ];
+  const [copyStatus, setCopyStatus] = useState('');
+  const [form, setForm] = useState({ name: '', from: '', message: '' });
+
+  const copyEmail = async () => {
+    try {
+      await navigator.clipboard.writeText(email);
+      setCopyStatus('Email copied.');
+    } catch {
+      setCopyStatus('Copy failed. Select the address instead.');
+    }
+    setTimeout(() => setCopyStatus(''), 2400);
+  };
+
+  // No backend: the form opens a pre-filled draft in the visitor's mail app.
+  const createDraft = (e: FormEvent) => {
+    e.preventDefault();
+    const subject = form.name ? `Hello from ${form.name}` : 'Hello from your portfolio';
+    const signature = [form.name && `— ${form.name}`, form.from].filter(Boolean).join('\n');
+    const body = signature ? `${form.message}\n\n${signature}` : form.message;
+    window.location.href = `mailto:${email}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
+  };
 
   return (
-    <section id="contact" className="py-24 px-6" style={{ borderTop: '1px solid var(--ed-border)' }}>
-      <div className="container mx-auto max-w-6xl">
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-16 lg:gap-24">
-          <div>
-            <motion.p
-              initial={{ opacity: 0, y: 12 }}
-              whileInView={{ opacity: 1, y: 0 }}
-              viewport={{ once: true }}
-              className="section-label mb-8"
-            >
-              Contact
-            </motion.p>
+    <section id="contact" className="sc-section">
+      <div className="sc-wrap ct-layout">
+        <div className="ct-opening">
+          <RevealHeading text="Let’s talk." />
+          <p>
+            Whether it&apos;s a full-time role, an AI build or an automation that&apos;s eating your week, my inbox is
+            open. Based in {location}, working remotely.
+          </p>
 
-            <RevealHeading
-              text="Thank you."
-              className="text-5xl md:text-6xl font-semibold mb-6 leading-tight"
-              style={{ fontFamily: 'var(--font-serif), Playfair Display, serif', color: 'var(--ed-text)' }}
-            />
-
-            <motion.p
-              initial={{ opacity: 0, y: 12 }}
-              whileInView={{ opacity: 1, y: 0 }}
-              viewport={{ once: true }}
-              transition={{ delay: 0.1 }}
-              className="text-base leading-relaxed mb-8"
-              style={{ color: 'var(--ed-muted)', fontFamily: 'var(--font-sans), sans-serif', lineHeight: '1.75', maxWidth: '380px' }}
-            >
-              I'm always open to new projects, collaborations, or just a conversation about technology and design.
-            </motion.p>
-
-            <motion.a
-              href={`mailto:${email}`}
-              initial={{ opacity: 0 }}
-              whileInView={{ opacity: 1 }}
-              viewport={{ once: true }}
-              transition={{ delay: 0.15 }}
-              className="inline-block px-6 py-3 text-sm font-medium rounded transition-opacity hover:opacity-80"
-              style={{
-                background: 'var(--ed-text)',
-                color: 'var(--ed-bg)',
-                fontFamily: 'var(--font-sans), sans-serif',
-              }}
-            >
-              Say hello →
-            </motion.a>
+          <div className="ct-details">
+            <a className="ct-mail wave-target" href={`mailto:${email}`}>
+              <WaveText text={email} />
+              <span aria-hidden="true">↗</span>
+            </a>
+            <button type="button" className="ct-copy" onClick={copyEmail} aria-label="Copy email address">
+              <CopyIcon />
+            </button>
           </div>
+          <span className="ct-status" role="status">
+            {copyStatus}
+          </span>
 
-          <div>
-            <motion.p
-              initial={{ opacity: 0, y: 12 }}
-              whileInView={{ opacity: 1, y: 0 }}
-              viewport={{ once: true }}
-              className="section-label mb-8"
-            >
-              Links
-            </motion.p>
-
-            <div className="space-y-0" style={{ borderTop: '1px solid var(--ed-border)' }}>
-              {links.map((link, i) => (
-                <motion.div
-                  key={link.label}
-                  initial={{ opacity: 0, y: 8 }}
-                  whileInView={{ opacity: 1, y: 0 }}
-                  viewport={{ once: true }}
-                  transition={{ delay: i * 0.07 }}
-                  className="flex items-center justify-between py-4"
-                  style={{ borderBottom: '1px solid var(--ed-border)' }}
-                >
-                  <span className="text-sm" style={{ color: 'var(--ed-muted)', fontFamily: 'var(--font-sans), sans-serif' }}>
-                    {link.label}
-                  </span>
-                  {link.href ? (
-                    <a
-                      href={link.href}
-                      target={link.href.startsWith('mailto') ? undefined : '_blank'}
-                      rel="noopener noreferrer"
-                      className="text-sm transition-opacity hover:opacity-60"
-                      style={{ color: 'var(--ed-text)', fontFamily: 'var(--font-sans), sans-serif' }}
-                    >
-                      {link.value}
-                    </a>
-                  ) : (
-                    <span className="text-sm" style={{ color: 'var(--ed-text)', fontFamily: 'var(--font-sans), sans-serif' }}>
-                      {link.value}
-                    </span>
-                  )}
-                </motion.div>
-              ))}
-            </div>
+          <div className="ct-socials">
+            <a href={linkedin} target="_blank" rel="noopener noreferrer">
+              <FaLinkedin aria-hidden="true" /> LinkedIn
+            </a>
+            <a href={github} target="_blank" rel="noopener noreferrer">
+              <SiGithub aria-hidden="true" /> GitHub
+            </a>
           </div>
         </div>
+
+        <form className="ct-form" onSubmit={createDraft}>
+          <div className="ct-field">
+            <label htmlFor="ct-name">Your name</label>
+            <input
+              id="ct-name"
+              name="name"
+              autoComplete="name"
+              placeholder="What should I call you?"
+              value={form.name}
+              onChange={(e) => setForm({ ...form, name: e.target.value })}
+            />
+          </div>
+          <div className="ct-field">
+            <label htmlFor="ct-email">Email address</label>
+            <input
+              id="ct-email"
+              name="email"
+              type="email"
+              autoComplete="email"
+              placeholder="you@company.com"
+              value={form.from}
+              onChange={(e) => setForm({ ...form, from: e.target.value })}
+            />
+          </div>
+          <div className="ct-field ct-wide">
+            <label htmlFor="ct-message">What do you have in mind?</label>
+            <textarea
+              id="ct-message"
+              name="message"
+              required
+              placeholder="An agent, a pipeline, a role…"
+              value={form.message}
+              onChange={(e) => setForm({ ...form, message: e.target.value })}
+            />
+          </div>
+          <div className="ct-wide">
+            <button type="submit" className="ct-submit wave-target">
+              <WaveText text="Create email draft" />
+              <span aria-hidden="true">↗</span>
+            </button>
+          </div>
+        </form>
       </div>
     </section>
   );

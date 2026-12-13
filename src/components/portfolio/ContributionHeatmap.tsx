@@ -1,8 +1,8 @@
 'use client';
 
 import { motion } from 'framer-motion';
-import { useEffect, useState } from 'react';
-import { siteConfig } from '@/lib/site-config';
+import { useMemo } from 'react';
+import { useGithubData } from '@/hooks/use-github-data';
 
 interface ApiContributionDay {
   contributionCount: number;
@@ -13,6 +13,11 @@ interface ApiContributionDay {
 interface ApiContributionWeek {
   firstDay: string;
   contributionDays: ApiContributionDay[];
+}
+
+interface ApiContributionData {
+  totalContributions: number;
+  weeks: ApiContributionWeek[];
 }
 
 interface ContributionDay {
@@ -46,11 +51,11 @@ const getLevel = (count: number): 0 | 1 | 2 | 3 | 4 => {
 };
 
 const cellColors = [
-  'rgba(240,235,225,0.04)',
-  'rgba(201,184,150,0.2)',
-  'rgba(201,184,150,0.4)',
-  'rgba(201,184,150,0.7)',
-  '#c9b896',
+  'rgba(240,235,225,0.06)',
+  'rgba(240,235,225,0.22)',
+  'rgba(240,235,225,0.45)',
+  'rgba(240,235,225,0.72)',
+  '#f0ebe1',
 ];
 
 const formatMonthLabels = (weeks: ContributionWeek[]) => {
@@ -65,43 +70,37 @@ const formatMonthLabels = (weeks: ContributionWeek[]) => {
 };
 
 export function ContributionHeatmap({ username }: ContributionHeatmapProps) {
-  const [data, setData] = useState<ContributionData | null>(null);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
+  const { data: raw, loading, error } = useGithubData<ApiContributionData>(
+    `/api/github/contributions?username=${username}`,
+  );
 
-  useEffect(() => {
-    let isActive = true;
-    const fetch_ = async () => {
-      try {
-        const res = await fetch(`/api/github/contributions?username=${username}`, { cache: 'no-store' });
-        const result = await res.json();
-        if (!res.ok) throw new Error(result.error || 'Failed to fetch contributions.');
-        const weeks: ContributionWeek[] = (result.weeks as ApiContributionWeek[]).map((week) => ({
-          firstDay: week.firstDay,
-          days: Array.from({ length: 7 }).map((_, dayIdx) => {
-            const day = week.contributionDays[dayIdx];
-            if (!day) return { date: '', count: 0, level: 0 as const };
-            return { date: day.date, count: day.contributionCount, level: getLevel(day.contributionCount) };
-          }),
-        }));
-        if (isActive) { setData({ weeks, totalContributions: result.totalContributions || 0 }); setError(null); }
-      } catch (err) {
-        if (isActive) { setError(err instanceof Error ? err.message : 'Failed to fetch.'); setData(null); }
-      } finally {
-        if (isActive) setLoading(false);
-      }
-    };
-    fetch_();
-    const id = window.setInterval(fetch_, siteConfig.refreshIntervalMs);
-    return () => { isActive = false; window.clearInterval(id); };
-  }, [username]);
+  // Transform the API payload into render-ready cells. Kept out of the fetch so
+  // the store holds raw data and this stays a pure derivation of it.
+  const data = useMemo<ContributionData | null>(() => {
+    if (!raw) return null;
+
+    const weeks: ContributionWeek[] = raw.weeks.map((week) => ({
+      firstDay: week.firstDay,
+      days: Array.from({ length: 7 }).map((_, dayIdx) => {
+        const day = week.contributionDays[dayIdx];
+        if (!day) return { date: '', count: 0, level: 0 as const };
+        return {
+          date: day.date,
+          count: day.contributionCount,
+          level: getLevel(day.contributionCount),
+        };
+      }),
+    }));
+
+    return { weeks, totalContributions: raw.totalContributions || 0 };
+  }, [raw]);
 
   if (loading) {
     return (
-      <section className="py-24 px-6" style={{ borderTop: '1px solid var(--ed-border)' }}>
-        <div className="container mx-auto max-w-6xl">
-          <p className="section-label mb-12">Contributions</p>
-          <div className="h-32 rounded-lg animate-pulse" style={{ background: 'var(--ed-surface)' }} />
+      <section className="sc-section gh-block">
+        <div className="sc-wrap">
+          <div className="gh-label"><h3>Contributions</h3></div>
+          <div className="sc-skeleton" style={{ height: 128 }} />
         </div>
       </section>
     );
@@ -109,42 +108,31 @@ export function ContributionHeatmap({ username }: ContributionHeatmapProps) {
 
   const monthLabels = data ? formatMonthLabels(data.weeks) : [];
   const weekCount = data?.weeks.length ?? 0;
-  const gridStyle = data ? { gridTemplateColumns: `repeat(${weekCount}, 11px)` } : undefined;
+  const gridStyle = data ? { gridTemplateColumns: `repeat(${weekCount}, 13px)` } : undefined;
 
   return (
-    <section className="py-24 px-6" style={{ borderTop: '1px solid var(--ed-border)' }}>
-      <div className="container mx-auto max-w-6xl">
-        <motion.p
-          initial={{ opacity: 0, y: 12 }}
-          whileInView={{ opacity: 1, y: 0 }}
-          viewport={{ once: true }}
-          className="section-label mb-12"
-        >
-          Contribution Activity
-        </motion.p>
+    <section className="sc-section gh-block">
+      <div className="sc-wrap">
+        <div className="gh-label">
+          <h3>Contributions</h3>
+          <p>The last twelve months, one square a day.</p>
+        </div>
 
-        {error && (
-          <div
-            className="p-4 rounded-lg text-sm"
-            style={{ background: 'rgba(180,80,80,0.1)', border: '1px solid rgba(180,80,80,0.2)', color: '#f08080', fontFamily: 'var(--font-sans), sans-serif' }}
-          >
-            {error}
-          </div>
-        )}
+        {error && <p className="sc-error">{error}</p>}
 
         {!error && data && (
           <motion.div
             initial={{ opacity: 0, y: 12 }}
             whileInView={{ opacity: 1, y: 0 }}
             viewport={{ once: true }}
-            transition={{ delay: 0.1 }}
-            className="overflow-x-auto"
+            transition={{ duration: 0.6 }}
+            className="gh-heat"
           >
             <div className="inline-block min-w-max">
               {/* Month labels */}
-              <div className="mb-1.5 grid gap-0.5 pl-6" style={gridStyle}>
+              <div className="mb-1.5 grid gap-0.5 pl-8" style={gridStyle}>
                 {monthLabels.map((m, i) => (
-                  <div key={i} className="w-[11px] overflow-visible text-[10px] leading-none" style={{ color: 'var(--ed-muted)' }}>
+                  <div key={i} className="w-[13px] overflow-visible text-[11px] leading-none" style={{ color: 'var(--sc-soft)' }}>
                     {m}
                   </div>
                 ))}
@@ -152,12 +140,12 @@ export function ContributionHeatmap({ username }: ContributionHeatmapProps) {
 
               <div className="flex gap-1">
                 {/* Day labels */}
-                <div className="flex flex-col gap-0.5 pr-1">
+                <div className="flex flex-col gap-0.5 pr-2">
                   {DAYS.map((day, i) => (
                     <div
                       key={day}
-                      className="flex h-[11px] items-center text-[10px] leading-none"
-                      style={{ color: 'var(--ed-muted)', visibility: i % 2 === 1 ? 'visible' : 'hidden' }}
+                      className="flex h-[13px] items-center text-[11px] leading-none"
+                      style={{ color: 'var(--sc-soft)', visibility: i % 2 === 1 ? 'visible' : 'hidden' }}
                     >
                       {day}
                     </div>
@@ -171,7 +159,7 @@ export function ContributionHeatmap({ username }: ContributionHeatmapProps) {
                       {week.days.map((day, di) => (
                         <div
                           key={di}
-                          className="h-[11px] w-[11px] rounded-[2px] relative cursor-default group"
+                          className="h-[13px] w-[13px] rounded-[2px] relative cursor-default group"
                           style={{ background: cellColors[day.level] }}
                           title={day.date ? `${day.count} contributions on ${day.date}` : ''}
                         />
@@ -181,12 +169,9 @@ export function ContributionHeatmap({ username }: ContributionHeatmapProps) {
                 </div>
               </div>
 
-              <div className="mt-4 flex items-center justify-between text-xs" style={{ color: 'var(--ed-muted)', fontFamily: 'var(--font-sans), sans-serif' }}>
+              <div className="gh-legend">
                 <span>
-                  <span style={{ color: 'var(--ed-text)', fontWeight: 600 }}>
-                    {data.totalContributions.toLocaleString()}
-                  </span>{' '}
-                  contributions in the last year
+                  <strong>{data.totalContributions.toLocaleString()}</strong> contributions in the last year
                 </span>
                 <div className="flex items-center gap-1.5">
                   <span>Less</span>
