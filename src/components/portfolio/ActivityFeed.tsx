@@ -27,6 +27,8 @@ const activityLabel = (a: Activity): { verb: string; detail?: string } => {
   switch (a.type) {
     case 'PushEvent': {
       const n = a.payload.commits?.length || 0;
+      // The public events API often omits the commit list; don't claim "0 commits".
+      if (n === 0) return { verb: 'Pushed to' };
       return { verb: `Pushed ${n} commit${n !== 1 ? 's' : ''} to`, detail: a.payload.commits?.[0]?.message };
     }
     case 'PullRequestEvent':
@@ -65,89 +67,52 @@ export function ActivityFeed({ username }: ActivityFeedProps) {
       : a.repo.url || `https://github.com/${a.repo.name}`;
 
   return (
-    <section id="activity" className="py-24 px-6" style={{ borderTop: '1px solid var(--ed-border)' }}>
-      <div className="container mx-auto max-w-6xl">
-        <motion.p
-          initial={{ opacity: 0, y: 12 }}
-          whileInView={{ opacity: 1, y: 0 }}
-          viewport={{ once: true }}
-          className="section-label mb-12"
-        >
-          Recent Activity
-        </motion.p>
+    <section id="activity" className="sc-section gh-block">
+      <div className="sc-wrap">
+        <div className="gh-label">
+          <h3>Recently shipped</h3>
+          <p>Latest public activity.</p>
+        </div>
 
-        {error && (
-          <div
-            className="p-4 rounded-lg text-sm mb-6"
-            style={{ background: 'rgba(180,80,80,0.1)', border: '1px solid rgba(180,80,80,0.2)', color: '#f08080', fontFamily: 'var(--font-sans), sans-serif' }}
-          >
-            {error}
-          </div>
-        )}
+        {error && <p className="sc-error">{error}</p>}
 
         {loading ? (
-          <div className="space-y-3">
-            {[...Array(4)].map((_, i) => (
-              <div
-                key={i}
-                className="h-16 rounded-lg animate-pulse"
-                style={{ background: 'var(--ed-surface)', border: '1px solid var(--ed-border)' }}
-              />
+          <div style={{ display: 'grid', gap: 12 }}>
+            {[0, 1, 2, 3].map((i) => (
+              <div key={i} className="sc-skeleton" style={{ height: 64, borderRadius: 6 }} />
             ))}
           </div>
         ) : (
-          <div className="space-y-0" style={{ borderTop: '1px solid var(--ed-border)' }}>
+          <ul className="gh-rows">
             {activities.map((activity, i) => {
               const { verb, detail } = activityLabel(activity);
               const symbol = typeSymbol[activity.type] || '·';
               return (
-                <motion.div
+                <motion.li
                   key={activity.id}
-                  initial={{ opacity: 0, x: -12 }}
-                  whileInView={{ opacity: 1, x: 0 }}
+                  className="gh-row"
+                  initial={{ opacity: 0, y: 12 }}
+                  whileInView={{ opacity: 1, y: 0 }}
                   viewport={{ once: true }}
-                  transition={{ delay: i * 0.06 }}
-                  className="flex items-start gap-4 py-4"
-                  style={{ borderBottom: '1px solid var(--ed-border)' }}
+                  transition={{ duration: 0.5, delay: i * 0.05, ease: [0.22, 1, 0.36, 1] }}
                 >
-                  <span
-                    className="text-sm mt-0.5 w-4 text-center shrink-0"
-                    style={{ color: 'var(--ed-muted)', fontFamily: 'var(--font-mono), monospace' }}
-                  >
-                    {symbol}
-                  </span>
-                  <div className="flex-1 min-w-0">
-                    <p className="text-sm" style={{ color: 'var(--ed-muted)', fontFamily: 'var(--font-sans), sans-serif' }}>
+                  <span className="gh-row-icon" aria-hidden="true">{symbol}</span>
+                  <div style={{ minWidth: 0 }}>
+                    <p>
                       {verb}{' '}
-                      <a
-                        href={repoUrl(activity)}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="transition-opacity hover:opacity-60"
-                        style={{ color: 'var(--ed-text)' }}
-                      >
+                      <a href={repoUrl(activity)} target="_blank" rel="noopener noreferrer">
                         {activity.repo.name}
                       </a>
                     </p>
-                    {detail && (
-                      <p
-                        className="text-xs mt-0.5 truncate"
-                        style={{ color: 'var(--ed-muted)', fontFamily: 'var(--font-sans), sans-serif', opacity: 0.7 }}
-                      >
-                        {detail}
-                      </p>
-                    )}
+                    {detail && <small>{detail}</small>}
                   </div>
-                  <span
-                    className="text-xs shrink-0"
-                    style={{ color: 'var(--ed-muted)', fontFamily: 'var(--font-sans), sans-serif', opacity: 0.6 }}
-                  >
+                  <time dateTime={activity.created_at}>
                     {formatDistanceToNow(new Date(activity.created_at), { addSuffix: true })}
-                  </span>
-                </motion.div>
+                  </time>
+                </motion.li>
               );
             })}
-          </div>
+          </ul>
         )}
       </div>
     </section>

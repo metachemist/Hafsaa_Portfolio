@@ -1,333 +1,240 @@
 'use client';
 
-import { motion } from 'framer-motion';
-import { useState } from 'react';
+import { AnimatePresence, motion } from 'framer-motion';
+import { useState, type ReactNode } from 'react';
 import { formatDistanceToNow } from 'date-fns';
-import { languageColor } from '@/lib/language-colors';
 import { useGithubData } from '@/hooks/use-github-data';
-import { RevealHeading } from './RevealHeading';
+import { SectionHeading } from './SectionHeading';
 
 interface FeaturedProject {
+  id: string;
   name: string;
+  short: string;
+  kicker: string;
   description: string;
-  tags: string[];
   stack: string[];
   highlight: string;
 }
 
 const featuredProjects: FeaturedProject[] = [
   {
-    name: 'AI-Powered B2B Proposal Engine',
+    id: 'proposal-engine',
+    name: 'Proposal Engine',
+    short: 'RAG proposal generation',
+    kicker: 'n8n · RAG · GPT-4o',
     description:
       'RAG-powered proposal generation pipeline in n8n: webhook ingests a client brief → GPT-4o-mini classifies metadata → brief is embedded and matched against a Supabase pgvector store → top-3 results injected as context → GPT-4o outputs a structured JSON proposal.',
-    tags: ['n8n', 'rag', 'gpt-4o', 'supabase'],
     stack: ['n8n', 'GPT-4o', 'OpenAI Embeddings', 'Supabase pgvector', 'Google Slides API', 'Drive API', 'Gmail API'],
     highlight: 'Fully automated document delivery: Slides → PDF → Drive → Gmail approve/reject webhook with zero manual formatting.',
   },
   {
-    name: 'Advanced B2B Cold Email Outreach Automation',
+    id: 'cold-outreach',
+    name: 'Cold Outreach',
+    short: 'B2B email automation',
+    kicker: 'n8n · Zoho · OAuth 2.0',
     description:
       '4-workflow n8n outreach system: daily trigger pulls and filters leads from Google Sheets, injects ICP-specific variables into HTML templates, and sends via Zoho Mail API with day-2 and day-3 follow-ups maintaining thread continuity.',
-    tags: ['n8n', 'email-automation', 'oauth2', 'zoho'],
     stack: ['n8n', 'Zoho Mail API', 'Google Sheets', 'OAuth 2.0'],
     highlight: 'Open-tracking webhook writes engagement events and PKT timestamps to CRM; randomized delays eliminate manual outreach effort.',
   },
   {
-    name: 'LinkedIn Carousel Automation',
+    id: 'carousel',
+    name: 'Carousel Studio',
+    short: 'LinkedIn content pipeline',
+    kicker: 'n8n · GPT-4o · PDF.co',
     description:
       '13-node n8n pipeline that parses PDFs via PDF.co API, generates carousel copy with GPT-4o, and uploads to Google Drive — reducing creation time from hours to under 3 minutes with zero manual steps.',
-    tags: ['n8n', 'gpt-4o', 'pdf-processing', 'content-automation'],
     stack: ['n8n', 'GPT-4o', 'PDF.co API', 'Google Drive'],
     highlight: 'End-to-end automation: PDF parse → AI copy generation → Drive upload in under 3 minutes.',
   },
 ];
 
-const FeaturedProjectCard = ({ project, index }: { project: FeaturedProject; index: number }) => (
-  <motion.div
-    initial={{ opacity: 0, y: 20 }}
-    whileInView={{ opacity: 1, y: 0 }}
-    viewport={{ once: true }}
-    transition={{ duration: 0.45, delay: index * 0.08 }}
-    className="rounded-lg overflow-hidden"
-    style={{ background: 'var(--ed-surface)', border: '1px solid var(--ed-border)' }}
-  >
-    <div className="h-0.5 w-full" style={{ background: 'var(--ed-accent)' }} />
-    <div className="p-6">
-      <div className="flex items-start gap-2 mb-1">
-        <span
-          className="text-xs px-2 py-0.5 rounded shrink-0 mt-0.5"
-          style={{ background: 'rgba(var(--ed-accent-rgb, 180,140,100),0.12)', color: 'var(--ed-accent)', border: '1px solid var(--ed-border)', fontFamily: 'var(--font-sans), sans-serif' }}
-        >
-          Featured
-        </span>
-      </div>
-      <h3
-        className="text-lg font-semibold leading-snug mt-2 mb-3"
-        style={{ color: 'var(--ed-text)', fontFamily: 'var(--font-serif), Playfair Display, serif' }}
-      >
-        {project.name}
-      </h3>
-      <p
-        className="text-sm mb-4"
-        style={{ color: 'var(--ed-muted)', fontFamily: 'var(--font-sans), sans-serif', lineHeight: '1.7' }}
-      >
-        {project.description}
-      </p>
-      <p
-        className="text-xs mb-5 italic"
-        style={{ color: 'var(--ed-text)', fontFamily: 'var(--font-sans), sans-serif', lineHeight: '1.6', opacity: 0.7 }}
-      >
-        {project.highlight}
-      </p>
-      <div className="flex flex-wrap gap-1.5 mb-5">
-        {project.tags.map((tag) => (
-          <span key={tag} className="ed-tag">{tag}</span>
-        ))}
-      </div>
-      <div
-        className="pt-4 flex flex-wrap gap-x-3 gap-y-1 text-xs"
-        style={{ color: 'var(--ed-muted)', fontFamily: 'var(--font-sans), sans-serif', borderTop: '1px solid var(--ed-border)' }}
-      >
-        {project.stack.map((s) => (
-          <span key={s}>{s}</span>
-        ))}
-      </div>
-    </div>
-  </motion.div>
-);
-
-interface Project {
+interface Repo {
   id: number;
   name: string;
   description: string | null;
   html_url: string;
-  homepage: string | null;
   language: string | null;
-  stargazers_count: number;
-  forks_count: number;
-  topics: string[];
   pushed_at: string;
   fork: boolean;
   archived: boolean;
 }
 
-interface ProjectsSectionProps {
-  username: string;
-}
-
-/** Lower-cased repo names shown in the grid (module scope — rebuilt every render). */
+/** Lower-cased repo names shown in the open-source row. */
 const featuredRepos = new Set([
   'hybrid-retrieval-based-conversational-assistant-for-university-admissions',
   'full-time-employee',
   'nlp-based-grammar-and-spelling-error-detection',
 ]);
 
-const ProjectCard = ({ project, index }: { project: Project; index: number }) => (
-  <motion.a
-    href={project.html_url}
-    target="_blank"
-    rel="noopener noreferrer"
-    initial={{ opacity: 0, y: 20 }}
-    whileInView={{ opacity: 1, y: 0 }}
-    viewport={{ once: true }}
-    transition={{ duration: 0.45, delay: index * 0.08 }}
-    className="group block rounded-lg transition-all duration-200 cursor-pointer overflow-hidden"
-    style={{ background: 'var(--ed-surface)', border: '1px solid var(--ed-border)' }}
-    onMouseEnter={(e) => {
-      (e.currentTarget as HTMLElement).style.borderColor = 'var(--ed-border-strong)';
-    }}
-    onMouseLeave={(e) => {
-      (e.currentTarget as HTMLElement).style.borderColor = 'var(--ed-border)';
-    }}
-  >
-    {/* Colour bar by language */}
-    <div
-      className="h-0.5 w-full"
-      style={{ background: project.language ? languageColor(project.language, 'var(--ed-accent)') : 'var(--ed-border)' }}
-    />
+const prettyRepoName = (name: string) =>
+  name
+    .split('-')
+    .map((w) => (w.length > 3 ? w[0].toUpperCase() + w.slice(1) : w))
+    .join(' ');
 
-    <div className="p-6">
-      <div className="flex items-start justify-between gap-3 mb-3">
-        <h3
-          className="text-lg font-semibold leading-snug"
-          style={{
-            color: 'var(--ed-text)',
-            fontFamily: 'var(--font-serif), Playfair Display, serif',
-          }}
-        >
-          {project.name}
-        </h3>
-        <span
-          className="text-base shrink-0 opacity-0 group-hover:opacity-60 transition-opacity mt-0.5"
-          style={{ color: 'var(--ed-muted)' }}
-        >
-          ↗
-        </span>
-      </div>
-
-      <p
-        className="text-sm mb-5 line-clamp-3"
-        style={{ color: 'var(--ed-muted)', fontFamily: 'var(--font-sans), sans-serif', lineHeight: '1.7' }}
-      >
-        {project.description || 'No description available.'}
-      </p>
-
-      {project.topics.length > 0 && (
-        <div className="flex flex-wrap gap-1.5 mb-5">
-          {project.topics.slice(0, 4).map((topic) => (
-            <span key={topic} className="ed-tag">{topic}</span>
-          ))}
-        </div>
-      )}
-
-      <div className="flex items-center gap-4 text-xs pt-4" style={{ color: 'var(--ed-muted)', fontFamily: 'var(--font-sans), sans-serif', borderTop: '1px solid var(--ed-border)' }}>
-        {project.language && (
-          <div className="flex items-center gap-1.5">
-            <span
-              className="w-2 h-2 rounded-full"
-              style={{ background: languageColor(project.language, '#6b7280') }}
-            />
-            {project.language}
-          </div>
-        )}
-        {project.stargazers_count > 0 && <span>★ {project.stargazers_count}</span>}
-        <span className="ml-auto">{formatDistanceToNow(new Date(project.pushed_at), { addSuffix: true })}</span>
-      </div>
-
-      {project.homepage && (
-        <p className="mt-3 text-xs" style={{ color: 'var(--ed-accent)', fontFamily: 'var(--font-sans), sans-serif' }}>
-          {project.homepage.replace(/^https?:\/\//, '')}
-        </p>
-      )}
-    </div>
-  </motion.a>
-);
-
-export function ProjectsSection({ username }: ProjectsSectionProps) {
-  const { data, loading, error } = useGithubData<Project[]>(
-    `/api/github/repos?username=${username}`,
+function DocIcon() {
+  return (
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z" />
+      <path d="M14 2v4a2 2 0 0 0 2 2h4M10 9H8M16 13H8M16 17H8" />
+    </svg>
   );
-  const projects = data ?? [];
-  const [filter, setFilter] = useState<'all' | 'starred' | 'recent'>('all');
+}
 
-  const filtered = projects
-    .filter((p) => !p.fork && !p.archived && featuredRepos.has(p.name.toLowerCase()))
-    .sort((a, b) => {
-      if (filter === 'starred') return b.stargazers_count - a.stargazers_count;
-      if (filter === 'recent') return new Date(b.pushed_at).getTime() - new Date(a.pushed_at).getTime();
-      return 0;
-    })
-    .slice(0, 4);
+/** The folder illustration: back panel, three fanned papers and a front flap. */
+function FolderScene({ title, kicker }: { title: string; kicker: string }) {
+  return (
+    <span className="pf-scene" aria-hidden="true">
+      <span className="pf-back" />
+      <span className="pf-paper pf-paper-back">
+        <DocIcon />
+      </span>
+      <span className="pf-paper pf-paper-preview">
+        <span className="pf-case">
+          <small>{kicker}</small>
+          <strong>{title}</strong>
+        </span>
+      </span>
+      <span className="pf-paper pf-paper-front">
+        <DocIcon />
+        <span className="pf-lines" />
+      </span>
+      <span className="pf-front">
+        <span className="pf-title">{title}</span>
+        <span className="pf-icon">↗</span>
+      </span>
+    </span>
+  );
+}
+
+function FolderItem({ index, children }: { index: number; children: ReactNode }) {
+  return (
+    <motion.div
+      initial={{ opacity: 0, y: 24 }}
+      whileInView={{ opacity: 1, y: 0 }}
+      viewport={{ once: true, margin: '-10% 0px' }}
+      transition={{ duration: 0.6, delay: index * 0.08, ease: [0.22, 1, 0.36, 1] }}
+    >
+      {children}
+    </motion.div>
+  );
+}
+
+export function ProjectsSection({ username }: { username: string }) {
+  const [openId, setOpenId] = useState<string | null>(null);
+  const open = featuredProjects.find((p) => p.id === openId) ?? null;
+
+  const { data, loading, error } = useGithubData<Repo[]>(`/api/github/repos?username=${username}`);
+  const repos = (data ?? [])
+    .filter((r) => !r.fork && !r.archived && featuredRepos.has(r.name.toLowerCase()))
+    .slice(0, 3);
 
   return (
-    <section id="projects" className="py-24 px-6" style={{ borderTop: '1px solid var(--ed-border)' }}>
-      <div className="container mx-auto max-w-6xl">
-        <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-14">
-          <RevealHeading
-            text="Projects."
-            style={{
-              fontFamily: 'var(--font-serif), Playfair Display, serif',
-              fontSize: 'clamp(2.5rem, 5vw, 4rem)',
-              fontWeight: 600,
-              color: 'var(--ed-text)',
-              lineHeight: 1,
-            }}
-          />
+    <section id="projects" className="sc-section">
+      <div className="sc-wrap">
+        <SectionHeading
+          title="Featured Projects"
+          aside={
+            <a className="sc-link" href={`https://github.com/${username}`} target="_blank" rel="noopener noreferrer">
+              GitHub <span className="sc-arrow" aria-hidden="true">↗</span>
+            </a>
+          }
+        />
+        <p className="sc-intro">
+          Automation pipelines and AI systems I&apos;ve shipped. Open a folder to see how it works.
+        </p>
 
-          <motion.div
-            initial={{ opacity: 0 }}
-            whileInView={{ opacity: 1 }}
-            viewport={{ once: true }}
-            className="flex gap-1"
-          >
-            {(['all', 'starred', 'recent'] as const).map((f) => (
-              <button
-                key={f}
-                onClick={() => setFilter(f)}
-                className="px-3 py-1.5 rounded text-xs transition-all duration-200"
-                style={{
-                  background: filter === f ? 'var(--ed-surface-2)' : 'transparent',
-                  color: filter === f ? 'var(--ed-text)' : 'var(--ed-muted)',
-                  border: filter === f ? '1px solid var(--ed-border-strong)' : '1px solid transparent',
-                  fontFamily: 'var(--font-sans), sans-serif',
-                }}
-              >
-                {f === 'all' ? 'All' : f === 'starred' ? 'Starred' : 'Recent'}
-              </button>
-            ))}
-          </motion.div>
+        <div className="pf-grid">
+          {featuredProjects.map((p, i) => {
+            const expanded = openId === p.id;
+            return (
+              <FolderItem key={p.id} index={i}>
+                <button
+                  type="button"
+                  className="pf-folder"
+                  aria-expanded={expanded}
+                  aria-controls="project-study"
+                  onClick={() => setOpenId(expanded ? null : p.id)}
+                >
+                  <span className="sr-only">{expanded ? 'Close' : 'Open'} {p.name}</span>
+                  <FolderScene title={p.name} kicker={p.kicker} />
+                </button>
+                <div className="pf-caption">
+                  <span>{p.short}</span>
+                  <button type="button" className="pf-action" onClick={() => setOpenId(expanded ? null : p.id)}>
+                    {expanded ? 'Close' : 'Read case study'} <span aria-hidden="true">{expanded ? '×' : '↗'}</span>
+                  </button>
+                </div>
+              </FolderItem>
+            );
+          })}
         </div>
 
-        {/* Featured automation projects from resume */}
-        <div className="mb-12">
-          <motion.p
-            initial={{ opacity: 0 }}
-            whileInView={{ opacity: 1 }}
-            viewport={{ once: true }}
-            className="section-label mb-6"
-          >
-            Automation & AI Pipelines
-          </motion.p>
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
-            {featuredProjects.map((project, index) => (
-              <FeaturedProjectCard key={project.name} project={project} index={index} />
-            ))}
-          </div>
-        </div>
+        <AnimatePresence initial={false} mode="wait">
+          {open && (
+            <motion.article
+              key={open.id}
+              id="project-study"
+              className="pf-study"
+              initial={{ opacity: 0, height: 0 }}
+              animate={{ opacity: 1, height: 'auto' }}
+              exit={{ opacity: 0, height: 0 }}
+              transition={{ duration: 0.45, ease: [0.22, 1, 0.36, 1] }}
+            >
+              <div>
+                <h3>{open.name}</h3>
+                <p className="pf-study-desc">{open.description}</p>
+                <p className="pf-study-lead">{open.highlight}</p>
+              </div>
+              <div>
+                <p className="pf-study-label">Built with</p>
+                <ul className="sc-mosaic small">
+                  {open.stack.map((s) => (
+                    <li key={s}>{s}</li>
+                  ))}
+                </ul>
+              </div>
+            </motion.article>
+          )}
+        </AnimatePresence>
 
-        {/* GitHub repos */}
-        <motion.p
-          initial={{ opacity: 0 }}
-          whileInView={{ opacity: 1 }}
-          viewport={{ once: true }}
-          className="section-label mb-6"
-        >
-          Open Source
-        </motion.p>
-
-        {error && (
-          <div
-            className="mb-6 p-4 rounded-lg text-sm"
-            style={{ background: 'rgba(180,80,80,0.1)', border: '1px solid rgba(180,80,80,0.2)', color: '#f08080', fontFamily: 'var(--font-sans), sans-serif' }}
-          >
-            {error}
-          </div>
-        )}
-
-        {loading ? (
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
-            {[...Array(4)].map((_, i) => (
-              <div
-                key={i}
-                className="rounded-lg animate-pulse"
-                style={{ background: 'var(--ed-surface)', border: '1px solid var(--ed-border)', height: '180px' }}
-              />
-            ))}
-          </div>
-        ) : (
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
-            {filtered.map((project, index) => (
-              <ProjectCard key={project.id} project={project} index={index} />
-            ))}
-          </div>
-        )}
-
-        <motion.div
-          initial={{ opacity: 0 }}
-          whileInView={{ opacity: 1 }}
-          viewport={{ once: true }}
-          className="mt-8 text-center"
-        >
-          <a
-            href={`https://github.com/${username}?tab=repositories`}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="text-sm transition-opacity hover:opacity-60"
-            style={{ color: 'var(--ed-muted)', fontFamily: 'var(--font-sans), sans-serif' }}
-          >
-            View all repositories on GitHub ↗
+        <div className="pf-sub">
+          <h3>Open source.</h3>
+          <a className="sc-link" href={`https://github.com/${username}?tab=repositories`} target="_blank" rel="noopener noreferrer">
+            All repositories <span className="sc-arrow" aria-hidden="true">↗</span>
           </a>
-        </motion.div>
+        </div>
+
+        {error && <p className="sc-error">{error}</p>}
+
+        <div className="pf-grid">
+          {loading
+            ? [0, 1, 2].map((i) => <div key={i} className="sc-skeleton" style={{ height: 260 }} />)
+            : repos.map((r, i) => {
+                const title = prettyRepoName(r.name);
+                return (
+                  <FolderItem key={r.id} index={i}>
+                    <a className="pf-folder" href={r.html_url} target="_blank" rel="noopener noreferrer">
+                      <span className="sr-only">{title} on GitHub</span>
+                      <FolderScene title={title} kicker={r.language ?? 'Repository'} />
+                    </a>
+                    <div className="pf-caption">
+                      <span>
+                        {r.language ? `${r.language} · ` : ''}
+                        updated {formatDistanceToNow(new Date(r.pushed_at), { addSuffix: true })}
+                      </span>
+                      <a className="pf-action" href={r.html_url} target="_blank" rel="noopener noreferrer">
+                        View repo <span aria-hidden="true">↗</span>
+                      </a>
+                    </div>
+                    {r.description && (
+                      <p style={{ margin: '0 4px', color: 'var(--sc-soft)', fontSize: 14, lineHeight: 1.6 }}>{r.description}</p>
+                    )}
+                  </FolderItem>
+                );
+              })}
+        </div>
       </div>
     </section>
   );

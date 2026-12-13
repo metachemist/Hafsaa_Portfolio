@@ -1,6 +1,7 @@
 'use client';
 
 import { motion } from 'framer-motion';
+import { SectionHeading } from './SectionHeading';
 import { useEffect, useState } from 'react';
 import { useGithubData } from '@/hooks/use-github-data';
 
@@ -72,46 +73,35 @@ export function StatsDashboard({ username }: StatsDashboardProps) {
   const stats = data ?? ZERO_STATS;
 
   return (
-    <section id="stats" className="py-24 px-6" style={{ borderTop: '1px solid var(--ed-border)' }}>
-      <div className="container mx-auto max-w-6xl">
-        <motion.p
-          initial={{ opacity: 0, y: 12 }}
-          whileInView={{ opacity: 1, y: 0 }}
-          viewport={{ once: true }}
-          className="section-label mb-12"
-        >
-          GitHub Stats
-        </motion.p>
+    <section id="stats" className="sc-section">
+      <div className="sc-wrap">
+        <SectionHeading
+          title="In the open."
+          aside={
+            <>
+              Live from GitHub.
+              <br /> What I build when no one asks.
+            </>
+          }
+        />
 
-        {error && (
-          <div
-            className="mb-6 p-4 rounded-lg text-sm"
-            style={{ background: 'rgba(180,80,80,0.1)', border: '1px solid rgba(180,80,80,0.2)', color: '#f08080', fontFamily: 'var(--font-sans), sans-serif' }}
-          >
-            {error}
-          </div>
-        )}
+        {error && <p className="sc-error">{error}</p>}
 
-        <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-px" style={{ background: 'var(--ed-border)' }}>
+        <div className="gh-stats">
           {statItems(stats).map((item, i) => (
             <motion.div
               key={item.label}
-              initial={{ opacity: 0, y: 12 }}
+              className="gh-stat"
+              initial={{ opacity: 0, y: 20 }}
               whileInView={{ opacity: 1, y: 0 }}
               viewport={{ once: true }}
-              transition={{ delay: i * 0.06 }}
-              className="px-5 py-6"
-              style={{ background: 'var(--ed-bg)' }}
+              transition={{ duration: 0.6, delay: (i % 3) * 0.08, ease: [0.22, 1, 0.36, 1] }}
             >
-              <div
-                className="text-3xl font-semibold mb-1"
-                style={{ fontFamily: 'var(--font-serif), Playfair Display, serif', color: 'var(--ed-text)' }}
-              >
-                <AnimatedNumber value={item.value} />{item.suffix || ''}
-              </div>
-              <div className="text-xs" style={{ color: 'var(--ed-muted)', fontFamily: 'var(--font-sans), sans-serif' }}>
-                {item.label}
-              </div>
+              <strong>
+                <AnimatedNumber value={item.value} />
+                {item.suffix && <small>{item.suffix.trim()}</small>}
+              </strong>
+              <span>{item.label}</span>
             </motion.div>
           ))}
         </div>

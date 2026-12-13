@@ -1,16 +1,19 @@
 'use client';
 
-import { motion } from 'framer-motion';
+import { AnimatePresence, motion } from 'framer-motion';
 import { useState, useEffect } from 'react';
 import { getLenis } from '@/components/SmoothScroll';
+import { siteConfig } from '@/lib/site-config';
+import { WaveText } from './WaveText';
 
 interface NavigationProps {
   sections: { id: string; label: string }[];
 }
 
+/** Floating pill: name + menu button that opens a panel of large links. */
 export function Navigation({ sections }: NavigationProps) {
   const [activeSection, setActiveSection] = useState('hero');
-  const [scrolled, setScrolled] = useState(false);
+  const [open, setOpen] = useState(false);
 
   useEffect(() => {
     // Resolve the DOM nodes once instead of on every scroll event.
@@ -22,8 +25,6 @@ export function Navigation({ sections }: NavigationProps) {
 
     const update = () => {
       frame = 0;
-      setScrolled(window.scrollY > 40);
-
       const scrollPosition = window.scrollY + window.innerHeight / 3;
       for (const { id, el } of targets) {
         const { offsetTop, offsetHeight } = el;
@@ -35,12 +36,12 @@ export function Navigation({ sections }: NavigationProps) {
     };
 
     // Coalesce scroll bursts into one rAF callback — Lenis fires scroll
-    // events on every animation frame, and this handler is not cheap.
+    // events on every animation frame.
     const onScroll = () => {
       if (frame === 0) frame = requestAnimationFrame(update);
     };
 
-    update(); // set the initial state without waiting for a scroll
+    update();
     window.addEventListener('scroll', onScroll, { passive: true });
     return () => {
       window.removeEventListener('scroll', onScroll);
@@ -48,7 +49,15 @@ export function Navigation({ sections }: NavigationProps) {
     };
   }, [sections]);
 
+  useEffect(() => {
+    if (!open) return;
+    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && setOpen(false);
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [open]);
+
   const scrollToSection = (id: string) => {
+    setOpen(false);
     const el = document.getElementById(id);
     if (!el) return;
 
@@ -61,51 +70,73 @@ export function Navigation({ sections }: NavigationProps) {
 
   return (
     <motion.header
-      initial={{ opacity: 0, y: -8 }}
+      className="nv"
+      initial={{ opacity: 0, y: -12 }}
       animate={{ opacity: 1, y: 0 }}
-      transition={{ duration: 0.4, delay: 0.1 }}
-      className="fixed top-0 left-0 right-0 z-50 transition-all duration-300"
-      style={{
-        background: scrolled ? 'rgba(14,14,12,0.92)' : 'transparent',
-        backdropFilter: scrolled ? 'blur(12px)' : 'none',
-        borderBottom: scrolled ? '1px solid rgba(240,235,225,0.08)' : '1px solid transparent',
-      }}
+      transition={{ duration: 0.5, delay: 0.2 }}
     >
-      <div className="container mx-auto max-w-6xl px-6 py-4 flex items-center justify-between">
-        <button
-          onClick={() => scrollToSection('hero')}
-          className="text-sm font-medium tracking-wide"
-          style={{ color: 'var(--ed-text)', fontFamily: 'var(--font-sans), DM Sans, sans-serif' }}
-        >
-          Hafsa Shahid
+      <div className="nv-pill">
+        <button type="button" className="nv-name" onClick={() => scrollToSection('hero')}>
+          {siteConfig.name.split(' ')[0]}
         </button>
-
-        <nav className="hidden md:flex items-center gap-1">
-          {sections.slice(1).map((section) => (
-            <button
-              key={section.id}
-              onClick={() => scrollToSection(section.id)}
-              className="px-3 py-1.5 rounded text-sm transition-all duration-200"
-              style={{
-                color: activeSection === section.id ? 'var(--ed-text)' : 'var(--ed-muted)',
-                background: activeSection === section.id ? 'rgba(240,235,225,0.08)' : 'transparent',
-                fontFamily: 'var(--font-sans), sans-serif',
-              }}
-            >
-              {section.label}
-            </button>
-          ))}
-        </nav>
-
-        <a
-          href="#contact"
-          onClick={(e) => { e.preventDefault(); scrollToSection('contact'); }}
-          className="text-sm transition-opacity hover:opacity-60"
-          style={{ color: 'var(--ed-muted)', fontFamily: 'var(--font-sans), sans-serif' }}
+        <button
+          type="button"
+          className="nv-menu-btn"
+          aria-expanded={open}
+          aria-controls="nav-panel"
+          aria-label={open ? 'Close menu' : 'Open menu'}
+          onClick={() => setOpen((o) => !o)}
         >
-          Say hello
-        </a>
+          {open ? (
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" aria-hidden="true">
+              <path d="M18 6 6 18M6 6l12 12" />
+            </svg>
+          ) : (
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+              <circle cx="5" cy="12" r="2" />
+              <circle cx="12" cy="12" r="2" />
+              <circle cx="19" cy="12" r="2" />
+            </svg>
+          )}
+        </button>
       </div>
+
+      <AnimatePresence>
+        {open && (
+          <motion.nav
+            id="nav-panel"
+            className="nv-panel"
+            aria-label="Main"
+            initial={{ opacity: 0, y: -10, scale: 0.98 }}
+            animate={{ opacity: 1, y: 0, scale: 1 }}
+            exit={{ opacity: 0, y: -10, scale: 0.98 }}
+            transition={{ duration: 0.25, ease: [0.22, 1, 0.36, 1] }}
+          >
+            <div className="nv-links">
+              {sections.map((section, i) => (
+                <a
+                  key={section.id}
+                  href={`#${section.id}`}
+                  className="wave-target"
+                  aria-current={activeSection === section.id}
+                  onClick={(e) => {
+                    e.preventDefault();
+                    scrollToSection(section.id);
+                  }}
+                >
+                  <WaveText text={section.label} />
+                  <small>0{i + 1}</small>
+                </a>
+              ))}
+            </div>
+            <div className="nv-foot">
+              <a href={`mailto:${siteConfig.email}`}>{siteConfig.email}</a>
+              <a href={siteConfig.githubUrl} target="_blank" rel="noopener noreferrer">GitHub</a>
+              <a href={siteConfig.linkedinUrl} target="_blank" rel="noopener noreferrer">LinkedIn</a>
+            </div>
+          </motion.nav>
+        )}
+      </AnimatePresence>
     </motion.header>
   );
 }

@@ -1,154 +1,165 @@
 'use client';
 
-import { motion } from 'framer-motion';
-import { RevealHeading } from './RevealHeading';
+import { useEffect, useRef, useState } from 'react';
+import { SectionHeading } from './SectionHeading';
 
-const education = [
+interface Stop {
+  id: string;
+  date: string;
+  badge?: string;
+  title: string;
+  place: string;
+  placeNote?: string;
+  description?: string;
+  tags?: string[];
+  now?: boolean;
+}
+
+const stops: Stop[] = [
   {
-    degree: 'Bachelor of Science in Computer Science',
-    institution: 'University of Karachi',
-    period: '2022 – Present',
-    detail: 'Final year. Coursework covers data structures, algorithms, databases, networks, and software engineering.',
+    id: 'degree',
+    badge: 'Final year',
+    date: '2022 – Present',
+    title: 'BS Computer Science',
+    place: 'University of Karachi',
+    placeNote: 'Karachi, Pakistan',
+    description: 'Data structures, algorithms, databases, networks and software engineering.',
+    now: true,
+  },
+  {
+    id: 'ibm-rag',
+    badge: 'Completed',
+    date: '2025',
+    title: 'RAG & Agentic AI Professional Certificate',
+    place: 'IBM',
+    placeNote: 'Coursera',
+    tags: ['RAG', 'LangGraph', 'CrewAI', 'MCP Servers', 'Vector Search', 'Agentic AI'],
+  },
+  {
+    id: 'ibm-prompt',
+    badge: 'Completed',
+    date: '2025',
+    title: 'Generative AI: Prompt Engineering',
+    place: 'IBM',
+    placeNote: 'Coursera',
+    tags: ['Prompt Engineering', 'Chain-of-Thought', 'Few-Shot Learning', 'IBM Watson'],
+  },
+  {
+    id: 'languages',
+    date: 'Spoken',
+    title: 'Languages',
+    place: 'Urdu · English · Japanese',
+    placeNote: 'Native · Professional · Elementary',
   },
 ];
 
-const certifications = [
-  {
-    title: 'IBM RAG and Agentic AI Professional Certificate',
-    issuer: 'IBM / Coursera',
-    period: '2025',
-    status: 'Completed',
-    skills: ['RAG', 'LangGraph', 'CrewAI', 'MCP Servers', 'Vector Search', 'Agentic AI'],
-  },
-  {
-    title: 'Generative AI: Prompt Engineering Basics',
-    issuer: 'IBM / Coursera',
-    period: '2025',
-    status: 'Completed',
-    skills: ['Prompt Engineering', 'Chain-of-Thought', 'Few-Shot Learning', 'IBM Watson'],
-  },
-];
+/**
+ * Draws a smooth road through every stop's marker. Recomputed on resize so
+ * it always passes through the markers wherever the grid puts them.
+ */
+function useRoad() {
+  const mapRef = useRef<HTMLDivElement>(null);
+  const [road, setRoad] = useState({ d: '', w: 0, h: 0 });
+  const [drawn, setDrawn] = useState(false);
 
-const languages = [
-  { name: 'Urdu', level: 'Native' },
-  { name: 'English', level: 'Professional' },
-  { name: 'Japanese', level: 'Elementary' },
-];
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map) return;
 
-const fadeUp = (delay = 0) => ({
-  initial: { opacity: 0, y: 16 },
-  whileInView: { opacity: 1, y: 0 },
-  viewport: { once: true },
-  transition: { duration: 0.5, delay },
-});
+    const measure = () => {
+      const box = map.getBoundingClientRect();
+      const points = [...map.querySelectorAll<HTMLElement>('.jr-marker')].map((m) => {
+        const r = m.getBoundingClientRect();
+        return { x: r.left - box.left + r.width / 2, y: r.top - box.top + r.height / 2 };
+      });
+      let d = '';
+      points.forEach((p, i) => {
+        if (i === 0) {
+          d = `M ${p.x} ${p.y}`;
+          return;
+        }
+        const prev = points[i - 1];
+        const mid = (prev.x + p.x) / 2;
+        d += ` C ${mid} ${prev.y}, ${mid} ${p.y}, ${p.x} ${p.y}`;
+      });
+      setRoad({ d, w: box.width, h: box.height });
+    };
+
+    measure();
+    const ro = new ResizeObserver(measure);
+    ro.observe(map);
+    const io = new IntersectionObserver(
+      ([entry]) => {
+        if (entry.isIntersecting) {
+          setDrawn(true);
+          io.disconnect();
+        }
+      },
+      { threshold: 0.3 },
+    );
+    io.observe(map);
+    return () => {
+      ro.disconnect();
+      io.disconnect();
+    };
+  }, []);
+
+  return { mapRef, road, drawn };
+}
 
 export function EducationSection() {
-  return (
-    <section id="education" className="py-24 px-6" style={{ borderTop: '1px solid var(--ed-border)' }}>
-      <div className="container mx-auto max-w-6xl">
+  const { mapRef, road, drawn } = useRoad();
 
-        <RevealHeading
-          text="Background."
-          style={{
-            fontFamily: 'var(--font-serif), Playfair Display, serif',
-            fontSize: 'clamp(2.5rem, 5vw, 4rem)',
-            fontWeight: 600,
-            color: 'var(--ed-text)',
-            lineHeight: 1,
-            marginBottom: '3.5rem',
-          }}
+  return (
+    <section id="education" className="sc-section">
+      <div className="sc-wrap">
+        <SectionHeading
+          title="Background."
+          aside={
+            <>
+              Studying. Certifying.
+              <br /> Shipping in between.
+            </>
+          }
         />
 
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-16 lg:gap-24">
+        <div
+          ref={mapRef}
+          className="jr-roadmap"
+          data-drawn={drawn}
+          style={{ '--stops': stops.length } as React.CSSProperties}
+        >
+          <svg className="jr-road" width={road.w} height={road.h} viewBox={`0 0 ${road.w || 1} ${road.h || 1}`} aria-hidden="true">
+            <path className="jr-road-base" d={road.d} />
+            <path className="jr-road-ink" d={road.d} pathLength={1} />
+          </svg>
 
-          {/* Education */}
-          <div>
-            <motion.p {...fadeUp(0)} className="section-label mb-8">Education</motion.p>
-
-            <div className="space-y-8">
-              {education.map((item, i) => (
-                <motion.div key={i} {...fadeUp(0.08 * i)}>
-                  <div className="flex items-start justify-between gap-4 mb-2">
-                    <h3
-                      className="text-xl font-semibold leading-snug"
-                      style={{ fontFamily: 'var(--font-serif), Playfair Display, serif', color: 'var(--ed-text)' }}
-                    >
-                      {item.institution}
-                    </h3>
-                    <span className="shrink-0 text-xs mt-1" style={{ color: 'var(--ed-muted)', fontFamily: 'var(--font-sans), sans-serif' }}>
-                      {item.period}
-                    </span>
-                  </div>
-                  <p className="text-sm mb-3" style={{ color: 'var(--ed-accent)', fontFamily: 'var(--font-sans), sans-serif' }}>
-                    {item.degree}
-                  </p>
-                  <p className="text-sm leading-relaxed" style={{ color: 'var(--ed-muted)', fontFamily: 'var(--font-sans), sans-serif', lineHeight: '1.7' }}>
-                    {item.detail}
-                  </p>
-                </motion.div>
-              ))}
-            </div>
-
-            {/* Certifications */}
-            <motion.p {...fadeUp(0.1)} className="section-label mt-14 mb-8">Certifications</motion.p>
-
-            <div className="space-y-6">
-              {certifications.map((cert, i) => (
-                <motion.div key={i} {...fadeUp(0.08 + i * 0.08)}>
-                  <div className="flex items-start justify-between gap-4 mb-1">
-                    <h4
-                      className="text-base font-semibold"
-                      style={{ color: 'var(--ed-text)', fontFamily: 'var(--font-sans), sans-serif' }}
-                    >
-                      {cert.title}
-                    </h4>
-                    <span
-                      className="shrink-0 text-xs px-2 py-0.5 rounded-full"
-                      style={{
-                        background: cert.status === 'Completed'
-                          ? 'rgba(100,200,100,0.1)'
-                          : 'rgba(201,184,150,0.1)',
-                        color: cert.status === 'Completed' ? '#6dbb6d' : 'var(--ed-accent)',
-                        border: `1px solid ${cert.status === 'Completed' ? 'rgba(100,200,100,0.2)' : 'rgba(201,184,150,0.2)'}`,
-                        fontFamily: 'var(--font-sans), sans-serif',
-                      }}
-                    >
-                      {cert.status}
-                    </span>
-                  </div>
-                  <p className="text-sm mb-2" style={{ color: 'var(--ed-muted)', fontFamily: 'var(--font-sans), sans-serif' }}>
-                    {cert.issuer} · {cert.period}
-                  </p>
-                  <div className="flex flex-wrap gap-1.5">
-                    {cert.skills.map((skill) => (
-                      <span key={skill} className="ed-tag">{skill}</span>
+          {stops.map((s) => (
+            <article key={s.id} className={`jr-stop${s.now ? ' jr-now' : ''}`} aria-labelledby={`${s.id}-title`}>
+              <span className="jr-marker" aria-hidden="true">
+                <span />
+              </span>
+              <div className="jr-content">
+                <p className="jr-date">
+                  {s.badge && <span className="jr-badge">{s.badge}</span>}
+                  {s.date}
+                </p>
+                <h3 id={`${s.id}-title`}>{s.title}</h3>
+                <p className="jr-place">
+                  {s.place}
+                  {s.placeNote && <span>{s.placeNote}</span>}
+                </p>
+                {s.description && <p className="jr-desc">{s.description}</p>}
+                {s.tags && (
+                  <ul className="sc-mosaic small">
+                    {s.tags.map((t) => (
+                      <li key={t}>{t}</li>
                     ))}
-                  </div>
-                </motion.div>
-              ))}
-            </div>
-          </div>
-
-          {/* Languages */}
-          <div>
-            <motion.p {...fadeUp(0.05)} className="section-label mb-8">Languages</motion.p>
-
-            <div className="space-y-6">
-              {languages.map((lang, i) => (
-                <motion.div key={i} {...fadeUp(0.08 + i * 0.08)} className="flex items-center justify-between py-4" style={{ borderBottom: '1px solid var(--ed-border)' }}>
-                  <span
-                    className="text-2xl font-semibold"
-                    style={{ fontFamily: 'var(--font-serif), Playfair Display, serif', color: 'var(--ed-text)' }}
-                  >
-                    {lang.name}
-                  </span>
-                  <span className="text-sm" style={{ color: 'var(--ed-muted)', fontFamily: 'var(--font-sans), sans-serif' }}>
-                    {lang.level}
-                  </span>
-                </motion.div>
-              ))}
-            </div>
-          </div>
+                  </ul>
+                )}
+              </div>
+            </article>
+          ))}
         </div>
       </div>
     </section>
