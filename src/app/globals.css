@@ -368,22 +368,15 @@
 .fx-head p { margin: 0; font-size: clamp(26px, 3vw, 42px); font-weight: 500; letter-spacing: -0.03em; line-height: 1.15; }
 .fx-head a { display: flex; align-items: center; gap: 12px; min-height: 44px; font-size: 12px; }
 
-/* The scene: a white panel at half opacity on black, like the reference. */
-.fx-scene { position: relative; isolation: isolate; min-height: 0; margin-top: 14px; overflow: hidden;
-  background: #fff; color: #141414; opacity: 0.5; cursor: pointer; }
-.fx-name { position: absolute; top: 0; left: 0; z-index: 0; width: 100%; text-align: center; user-select: none;
-  font-size: clamp(100px, 22.7vw, 370px); font-weight: 800; letter-spacing: -0.04em; line-height: 1; color: #e4e4e4; }
-.fx-network { position: absolute; inset: 0; z-index: 1; }
-.fx-network canvas { width: 100%; height: 100%; display: block; }
-.fx-figure { position: absolute; z-index: 2; left: 50%; bottom: 12px; height: min(300px, calc(100% - 40px));
-  aspect-ratio: 20 / 23; transform: translateX(-50%); border-radius: 10px; overflow: hidden; pointer-events: none;
-  box-shadow: 0 0 0 1.5px #141414; }
-.fx-figure img { object-fit: cover; filter: grayscale(1) contrast(1.1); }
+/* The scene: a pixel-art skyline, fading up into the black footer. */
+.fx-scene { position: relative; min-height: 0; margin-top: 14px; overflow: hidden;
+  -webkit-mask-image: linear-gradient(to bottom, transparent 0, #000 22%);
+  mask-image: linear-gradient(to bottom, transparent 0, #000 22%); }
+.fx-scene img { object-fit: cover; object-position: center bottom; image-rendering: pixelated; }
 
 .fx-bottom { display: flex; justify-content: space-between; align-items: center; gap: 12px; min-height: 62px;
   border-top: 1px solid #282828; }
 .fx-bottom small { font-size: 10px; color: #b5b5b5; }
-.fx-counter { font-variant-numeric: tabular-nums; }
 
 @media (max-width: 1100px) { .fx-top { gap: 26px; } }
 @media (max-width: 600px) {
@@ -396,9 +389,7 @@
   .fx-contact { grid-column: 1 / -1; }
   .fx-contact > p { display: none; }
   .fx-finale { grid-template-rows: 44px minmax(0, 1fr) 84px; margin-top: 12px; }
-  .fx-scene { min-height: clamp(320px, 48svh, 420px); touch-action: pan-y pinch-zoom; }
-  .fx-name { font-size: 30vw; top: 7px; }
-  .fx-figure { height: min(240px, calc(100% - 40px)); }
+  .fx-scene { min-height: clamp(220px, 36svh, 320px); }
   .fx-bottom { padding-bottom: 24px; }
 }
 

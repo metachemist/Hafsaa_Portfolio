@@ -2,7 +2,6 @@
 
 import Image from 'next/image';
 import { siteConfig } from '@/lib/site-config';
-import { NeuralScene, useTrafficCounter } from './NeuralScene';
 import { WaveText } from './WaveText';
 
 interface FooterProps {
@@ -20,7 +19,6 @@ const links = [
 
 export function Footer({ name }: FooterProps) {
   const firstName = name.split(' ')[0];
-  const { count, bump } = useTrafficCounter();
 
   return (
     <footer className="fx">
@@ -74,21 +72,20 @@ export function Footer({ name }: FooterProps) {
           </a>
         </div>
 
-        <div className="fx-scene" title="Click to send some traffic">
-          <div className="fx-name" aria-hidden="true">
-            {firstName.toUpperCase()}
-          </div>
-          <NeuralScene onArrive={bump} />
-          <div className="fx-figure">
-            <Image src={siteConfig.avatarUrl} alt={`Portrait of ${name}`} fill sizes="260px" />
-          </div>
+        <div className="fx-scene">
+          <Image
+            src="/images/footer.png"
+            alt="Pixel-art city skyline at dusk, with street lamps and power lines"
+            fill
+            sizes="100vw"
+            unoptimized
+            style={{ objectFit: 'cover', objectPosition: 'center bottom', imageRendering: 'pixelated' }}
+          />
         </div>
 
         <div className="fx-bottom fx-wrap">
-          <small>Finally, some traffic on my network.</small>
-          <small className="fx-counter" aria-live="off">
-            {count.toLocaleString()} requests routed
-          </small>
+          <small>Designed &amp; built by {name}.</small>
+          <small>Thanks for scrolling all the way down.</small>
         </div>
       </div>
     </footer>
