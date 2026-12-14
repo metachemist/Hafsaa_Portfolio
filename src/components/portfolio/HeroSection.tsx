@@ -16,13 +16,19 @@ interface HeroSectionProps {
 }
 
 const TITLE_LINES = ['AI SYSTEMS', 'ENGINEER'];
-const FOCUS = '/LLM AGENTS & AI AUTOMATION';
+const ROLES = [
+  '/AI ENGINEER',
+  '/FORWARD DEPLOYED AI ENGINEER',
+  '/FULL STACK ENGINEER',
+  '/SOFTWARE ENGINEER',
+  '/BACKEND ENGINEER',
+];
 
 const HERO_CODE = `const hafsa = {
-  role: "AI Engineer & Automation Specialist",
+  roles: ["AI", "Forward Deployed", "Full Stack", "Software", "Backend"],
   location: "${siteConfig.location}",
-  stack: ["TypeScript", "Python", "Next.js", "FastAPI", "PostgreSQL"],
-  focus: ["LLM apps", "autonomous agents", "RAG", "n8n pipelines"],
+  stack: ["Python", "TypeScript", "FastAPI", "Next.js", "PostgreSQL"],
+  focus: ["RAG", "agents", "evals", "n8n pipelines"],
   shipsTo: "production",
 };
 
@@ -39,8 +45,8 @@ async function runAgent(task) {
 const rag = pipeline()
   .load("docs/**/*.md")
   .chunk({ size: 800, overlap: 120 })
-  .embed("text-embedding-3-large")
-  .store(pgvector("knowledge"));
+  .embed("gemini-embedding")
+  .search(hybrid({ fts: true, pgvector: true, fuse: "rrf" }));
 
 workflow("lead-intake")
   .on("webhook")
@@ -75,24 +81,46 @@ function CloseMark() {
   );
 }
 
-/** Types `text` out once, terminal style. Starts empty on server and client. */
-function useTyped(text: string, delay = 900) {
+/**
+ * Types each phrase out, holds it, deletes it and moves to the next, terminal
+ * style. Starts empty on server and client. Reduced motion: shows the first
+ * phrase without animating.
+ */
+function useTypedCycle(phrases: string[], delay = 900) {
   const [typed, setTyped] = useState('');
   useEffect(() => {
     if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
-      const id = setTimeout(() => setTyped(text), 0);
+      const id = setTimeout(() => setTyped(phrases[0]), 0);
       return () => clearTimeout(id);
     }
+    let p = 0;
     let i = 0;
+    let deleting = false;
     let timer: ReturnType<typeof setTimeout>;
     const tick = () => {
-      i += 1;
-      setTyped(text.slice(0, i));
-      if (i < text.length) timer = setTimeout(tick, 38 + Math.random() * 40);
+      const text = phrases[p];
+      if (!deleting) {
+        i += 1;
+        setTyped(text.slice(0, i));
+        if (i < text.length) timer = setTimeout(tick, 38 + Math.random() * 40);
+        else {
+          deleting = true;
+          timer = setTimeout(tick, 2200);
+        }
+      } else {
+        i -= 1;
+        setTyped(text.slice(0, i));
+        if (i > 0) timer = setTimeout(tick, 22);
+        else {
+          deleting = false;
+          p = (p + 1) % phrases.length;
+          timer = setTimeout(tick, 380);
+        }
+      }
     };
     timer = setTimeout(tick, delay);
     return () => clearTimeout(timer);
-  }, [text, delay]);
+  }, [phrases, delay]);
   return typed;
 }
 
@@ -173,7 +201,7 @@ function usePortraitJourney() {
 export function HeroSection({ name, title, bio, avatarUrl, githubUrl, resumeUrl }: HeroSectionProps) {
   const firstName = name.split(' ')[0];
   const [rolePrimary, ...roleRest] = title.split(' & ');
-  const typed = useTyped(FOCUS);
+  const typed = useTypedCycle(ROLES);
   const { sectionRef, fromRef, toRef, travellerRef } = usePortraitJourney();
   let letterIndex = 0;
 
@@ -214,11 +242,11 @@ export function HeroSection({ name, title, bio, avatarUrl, githubUrl, resumeUrl 
           <div className="hx-foot">
             <span className="hx-year">©{new Date().getFullYear()}</span>
             <span className="hx-focus">
-              <span className="sr-only">{FOCUS}</span>
+              <span className="sr-only">{ROLES.map((r) => r.slice(1)).join(', ')}</span>
               <span className="hx-terminal" aria-hidden="true">
                 {'{{ '}
                 {typed}
-                <span className={`hx-caret${typed.length === FOCUS.length ? ' done' : ''}`} />
+                <span className={`hx-caret${ROLES.includes(typed) ? ' done' : ''}`} />
                 {' }}'}
               </span>
             </span>
@@ -239,9 +267,9 @@ export function HeroSection({ name, title, bio, avatarUrl, githubUrl, resumeUrl 
           <div className="bx-current">
             <span>Currently</span>
             <p>
-              <strong>Shipping LLM apps &amp; agents</strong>
+              <strong>Forward-deployed engineering training</strong>
               <br />
-              Open to AI engineering roles
+              Open to AI, full stack &amp; backend roles
               <br />
               <span>{siteConfig.location}</span>
             </p>
@@ -254,8 +282,8 @@ export function HeroSection({ name, title, bio, avatarUrl, githubUrl, resumeUrl 
 
         <div className="bx-desc">
           <p className="bx-lead">
-            I build <strong>LLM-powered apps</strong>, <strong>autonomous agents</strong> and{' '}
-            <strong>RAG pipelines</strong>, and wire up automations that run in production.
+            I build <strong>RAG systems</strong>, <strong>autonomous agents</strong> and the{' '}
+            <strong>APIs and apps</strong> around them, and I measure whether they work.
           </p>
           <p className="bx-body">{bio}</p>
           <div className="bx-actions">
@@ -267,8 +295,8 @@ export function HeroSection({ name, title, bio, avatarUrl, githubUrl, resumeUrl 
               <WaveText text="GitHub" />
             </a>
             {resumeUrl && (
-              <a className="bx-btn wave-target" href={resumeUrl} target="_blank" rel="noopener noreferrer">
-                <WaveText text="Resume" />
+              <a className="bx-btn wave-target" href={resumeUrl}>
+                <WaveText text="Resumes" />
               </a>
             )}
           </div>

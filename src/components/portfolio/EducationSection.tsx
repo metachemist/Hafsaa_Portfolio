@@ -18,31 +18,29 @@ interface Stop {
 const stops: Stop[] = [
   {
     id: 'degree',
-    badge: 'Final year',
-    date: '2022 – Present',
-    title: 'BS Computer Science',
+    badge: 'Class of 2026',
+    date: 'Feb 2023 – Dec 2026',
+    title: 'B.Sc. Computer Science',
     place: 'University of Karachi',
     placeNote: 'Karachi, Pakistan',
-    description: 'Data structures, algorithms, databases, networks and software engineering.',
+    description: 'Software Engineering, AI, Data Structures, Statistics, Computer Networks and Database Systems.',
+  },
+  {
+    id: 'fde',
+    badge: 'Ongoing',
+    date: 'Feb 2024 – Present',
+    title: 'Forward-Deployed Engineering Training',
+    place: 'Governor Initiative for Artificial Intelligence',
+    description: 'TypeScript, Python and cloud deployment, focused on autonomous AI agent systems.',
     now: true,
   },
   {
-    id: 'ibm-rag',
-    badge: 'Completed',
-    date: '2025',
-    title: 'RAG & Agentic AI Professional Certificate',
-    place: 'IBM',
-    placeNote: 'Coursera',
-    tags: ['RAG', 'LangGraph', 'CrewAI', 'MCP Servers', 'Vector Search', 'Agentic AI'],
-  },
-  {
-    id: 'ibm-prompt',
-    badge: 'Completed',
-    date: '2025',
-    title: 'Generative AI: Prompt Engineering',
-    place: 'IBM',
-    placeNote: 'Coursera',
-    tags: ['Prompt Engineering', 'Chain-of-Thought', 'Few-Shot Learning', 'IBM Watson'],
+    id: 'certs',
+    date: 'Certifications',
+    title: 'System Design & Prompt Engineering',
+    place: 'System Design Fundamentals',
+    placeNote: 'Pearson',
+    description: 'Generative AI: Prompt Engineering Basics, IBM / Coursera.',
   },
   {
     id: 'languages',
@@ -117,8 +115,8 @@ export function EducationSection() {
           title="Background."
           aside={
             <>
-              Studying. Certifying.
-              <br /> Shipping in between.
+              Studied. Certified.
+              <br /> Still training.
             </>
           }
         />

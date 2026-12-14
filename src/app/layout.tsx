@@ -32,7 +32,7 @@ export const metadata: Metadata = {
   metadataBase: new URL(siteConfig.siteUrl),
   title: `${siteConfig.name} | ${siteConfig.role}`,
   description: `Portfolio of ${siteConfig.name} - ${siteConfig.bio}`,
-  keywords: [siteConfig.name, "Software Developer", "AI Engineer", "Next.js", "TypeScript", "TailwindCSS", "Web Development", "Frontend Developer", "Full Stack", "Portfolio"],
+  keywords: [siteConfig.name, "AI Engineer", "Forward Deployed Engineer", "Full Stack Engineer", "Software Engineer", "Backend Engineer", "RAG", "FastAPI", "Next.js", "TypeScript", "Python", "Portfolio"],
   authors: [{ name: siteConfig.name }],
   icons: {
     icon: siteConfig.faviconUrl,

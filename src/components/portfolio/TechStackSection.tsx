@@ -11,19 +11,34 @@ interface Specimen {
 
 const specimens: Specimen[] = [
   {
-    title: 'AI & Automation',
-    note: 'LLM apps, agentic workflows, RAG and production automation pipelines.',
-    items: ['LLMs', 'RAG', 'Agentic Workflows', 'Prompt Engineering', 'LangGraph', 'CrewAI', 'MCP Servers', 'Vector Search', 'n8n', 'Claude', 'Hugging Face'],
+    title: 'AI & Agents',
+    note: 'Retrieval, agents and the evals that show they work.',
+    items: ['RAG', 'Hybrid search', 'Embeddings', 'Evals', 'Prompt engineering', 'Agentic workflows', 'Voice agents', 'MCP', 'OpenAI API', 'Gemini API', 'Claude API', 'Claude Code', 'OpenRouter', 'sentence-transformers'],
   },
   {
-    title: 'Languages & Frameworks',
-    note: 'Typed full-stack builds, REST APIs and LLM integration.',
-    items: ['TypeScript', 'Python', 'JavaScript', 'Next.js', 'React', 'FastAPI', 'Node.js', 'Tailwind CSS', 'Java', 'C', 'HTML5', 'CSS3'],
+    title: 'Backend & APIs',
+    note: 'Authenticated, rate-limited services with migrations and tests.',
+    items: ['FastAPI', 'REST APIs', 'OAuth 2.0', 'JWT', 'Webhooks', 'SQLAlchemy', 'Alembic', 'Redis'],
   },
   {
-    title: 'Data, Cloud & Tools',
-    note: 'Databases, vector stores, deployment and day-to-day tooling.',
-    items: ['PostgreSQL', 'Supabase', 'Neon DB', 'Docker', 'Vercel', 'Render', 'Git & GitHub', 'Postman', 'Linux'],
+    title: 'Languages & Frontend',
+    note: 'Typed interfaces with streaming responses and dashboards.',
+    items: ['Python', 'TypeScript', 'JavaScript', 'C', 'Next.js', 'React', 'Tailwind CSS', 'ShadCN UI', 'Docusaurus'],
+  },
+  {
+    title: 'Data & Vector Stores',
+    note: 'Relational, vector and cache layers.',
+    items: ['PostgreSQL', 'pgvector', 'Qdrant', 'Supabase', 'Neon', 'Redis'],
+  },
+  {
+    title: 'Automation & Integrations',
+    note: 'Client workflows wired across the tools teams already use.',
+    items: ['n8n', 'Playwright', 'Gmail API', 'Google Workspace APIs', 'Zoho Mail API', 'Odoo CRM', 'Firecrawl'],
+  },
+  {
+    title: 'Testing, CI & Deployment',
+    note: 'From pytest to GPU instances.',
+    items: ['pytest', 'Locust', 'ruff', 'GitHub Actions', 'Docker', 'Git', 'Linux', 'PM2', 'Vercel', 'Render', 'RunPod', 'Hugging Face Spaces'],
   },
 ];
 

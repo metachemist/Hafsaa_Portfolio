@@ -10,6 +10,7 @@ interface FooterProps {
 
 const links = [
   { href: '#about-me', label: 'About' },
+  { href: '#experience', label: 'Experience' },
   { href: '#projects', label: 'Projects' },
   { href: '#techstack', label: 'Skills' },
   { href: '#education', label: 'Background' },
@@ -26,9 +27,9 @@ export function Footer({ name }: FooterProps) {
         <div className="fx-id">
           <h2>{firstName}.</h2>
           <p>
-            AI Engineer &amp;
+            AI, full stack &amp;
             <br />
-            Automation Specialist.
+            backend engineer.
           </p>
         </div>
 

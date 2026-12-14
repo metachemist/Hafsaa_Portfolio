@@ -5,6 +5,7 @@ import { SiGithub } from 'react-icons/si';
 import { FaLinkedin } from 'react-icons/fa';
 import { RevealHeading } from './RevealHeading';
 import { WaveText } from './WaveText';
+import { siteConfig } from '@/lib/site-config';
 
 interface ContactSectionProps {
   email: string;
@@ -51,8 +52,8 @@ export function ContactSection({ email, github, linkedin, location }: ContactSec
         <div className="ct-opening">
           <RevealHeading text="Let’s talk." />
           <p>
-            Whether it&apos;s a full-time role, an AI build or an automation that&apos;s eating your week, my inbox is
-            open. Based in {location}, working remotely.
+            Whether it&apos;s an AI, full stack, backend or forward-deployed role, or an automation that&apos;s eating
+            your week, my inbox is open. Based in {location}, working remotely.
           </p>
 
           <div className="ct-details">
@@ -75,6 +76,20 @@ export function ContactSection({ email, github, linkedin, location }: ContactSec
             <a href={github} target="_blank" rel="noopener noreferrer">
               <SiGithub aria-hidden="true" /> GitHub
             </a>
+          </div>
+
+          <div id="resumes" className="ct-resumes">
+            <p>Pick the resume for your role</p>
+            <ul>
+              {siteConfig.resumes.map((r) => (
+                <li key={r.href}>
+                  <a className="wave-target" href={r.href} target="_blank" rel="noopener noreferrer">
+                    <WaveText text={r.role} />
+                    <span aria-hidden="true">PDF ↓</span>
+                  </a>
+                </li>
+              ))}
+            </ul>
           </div>
         </div>
 

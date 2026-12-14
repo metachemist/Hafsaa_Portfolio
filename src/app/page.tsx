@@ -1,13 +1,13 @@
 'use client';
 
 import { HeroSection } from '@/components/portfolio/HeroSection';
+import { ExperienceSection } from '@/components/portfolio/ExperienceSection';
 import { EducationSection } from '@/components/portfolio/EducationSection';
 import { TechStackSection } from '@/components/portfolio/TechStackSection';
 import { ProjectsSection } from '@/components/portfolio/ProjectsSection';
 import { StatsDashboard } from '@/components/portfolio/StatsDashboard';
 import { ContributionHeatmap } from '@/components/portfolio/ContributionHeatmap';
 import { ActivityFeed } from '@/components/portfolio/ActivityFeed';
-import { FunFactsSection } from '@/components/portfolio/FunFactsSection';
 import { ContactSection } from '@/components/portfolio/ContactSection';
 import { Navigation } from '@/components/portfolio/Navigation';
 import { Footer } from '@/components/portfolio/Footer';
@@ -15,6 +15,7 @@ import { siteConfig } from '@/lib/site-config';
 
 const sections = [
   { id: 'hero', label: 'Home' },
+  { id: 'experience', label: 'Experience' },
   { id: 'projects', label: 'Projects' },
   { id: 'techstack', label: 'Tech Stack' },
   { id: 'stats', label: 'GitHub' },
@@ -36,7 +37,9 @@ export default function Home() {
         resumeUrl={siteConfig.resumeUrl}
       />
 
-      {/* Proof of work first: projects earn the interview. */}
+      <ExperienceSection />
+
+      {/* Proof of work: projects earn the interview. */}
       <ProjectsSection username={siteConfig.githubUsername} />
 
       {/* Skills land harder once the recruiter has seen them used above. */}
@@ -51,8 +54,6 @@ export default function Home() {
 
       {/* Supporting credentials after the case is made. */}
       <EducationSection />
-
-      <FunFactsSection />
 
       <ContactSection
         email={siteConfig.email}
