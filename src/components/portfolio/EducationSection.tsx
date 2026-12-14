@@ -35,19 +35,24 @@ const stops: Stop[] = [
     now: true,
   },
   {
-    id: 'certs',
-    date: 'Certifications',
-    title: 'System Design & Prompt Engineering',
-    place: 'System Design Fundamentals',
-    placeNote: 'Pearson',
-    description: 'Generative AI: Prompt Engineering Basics, IBM / Coursera.',
+    id: 'vk-agents',
+    date: 'Jan 2026 – Jun 2026',
+    title: 'Junior AI Engineer',
+    place: 'VK Agents',
+    placeNote: 'Agentic-AI startup',
+    description:
+      'Scoped and delivered AI automation for B2B clients, from requirements to deployment. Built REST, webhook and OAuth integrations, a RAG proposal engine and a cold-email system, benchmarked voice agents on RunPod, debugged production failures and shipped features to a production Next.js app.',
+    tags: ['n8n', 'RAG', 'OAuth 2.0', 'Webhooks', 'RunPod', 'Next.js'],
   },
   {
-    id: 'languages',
-    date: 'Spoken',
-    title: 'Languages',
-    place: 'Urdu · English · Japanese',
-    placeNote: 'Native · Professional · Elementary',
+    id: 'zay',
+    date: 'Jun 2026 – Aug 2026',
+    title: 'AI Training Facilitator',
+    place: 'ZayTechnologies',
+    placeNote: 'Part-time, remote',
+    description:
+      'Designed the workflow logic for intern-built n8n location automations with appointment booking, guided interns through Firecrawl integration and reviewed their code for deployment readiness.',
+    tags: ['n8n', 'Firecrawl', 'Code review'],
   },
 ];
 
@@ -115,7 +120,7 @@ export function EducationSection() {
           title="Background."
           aside={
             <>
-              Studied. Certified.
+              Studied. Shipped.
               <br /> Still training.
             </>
           }

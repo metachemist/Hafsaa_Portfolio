@@ -59,7 +59,14 @@ export function ActivityFeed({ username }: ActivityFeedProps) {
   const { data, loading, error } = useGithubData<Activity[]>(
     `/api/github/activity?username=${username}`,
   );
-  const activities = (data ?? []).slice(0, 6);
+  // Things she built (not stars or forks of other people's repos), newest
+  // event per project, so the list shows five different projects.
+  const SHIPPED = new Set(['PushEvent', 'PullRequestEvent', 'CreateEvent', 'IssuesEvent', 'ReleaseEvent']);
+  const shortName = (a: Activity) => a.repo.name.split('/').pop() ?? a.repo.name;
+  const activities = (data ?? [])
+    .filter((a) => SHIPPED.has(a.type))
+    .filter((a, i, all) => all.findIndex((b) => shortName(b) === shortName(a)) === i)
+    .slice(0, 5);
 
   const repoUrl = (a: Activity) =>
     a.repo.url.startsWith('https://api.github.com/repos/')
@@ -67,54 +74,48 @@ export function ActivityFeed({ username }: ActivityFeedProps) {
       : a.repo.url || `https://github.com/${a.repo.name}`;
 
   return (
-    <section id="activity" className="sc-section gh-block">
-      <div className="sc-wrap">
-        <div className="gh-label">
-          <h3>Recently shipped</h3>
-          <p>Latest public activity.</p>
-        </div>
-
-        {error && <p className="sc-error">{error}</p>}
-
-        {loading ? (
-          <div style={{ display: 'grid', gap: 12 }}>
-            {[0, 1, 2, 3].map((i) => (
-              <div key={i} className="sc-skeleton" style={{ height: 64, borderRadius: 6 }} />
-            ))}
-          </div>
-        ) : (
-          <ul className="gh-rows">
-            {activities.map((activity, i) => {
-              const { verb, detail } = activityLabel(activity);
-              const symbol = typeSymbol[activity.type] || '·';
-              return (
-                <motion.li
-                  key={activity.id}
-                  className="gh-row"
-                  initial={{ opacity: 0, y: 12 }}
-                  whileInView={{ opacity: 1, y: 0 }}
-                  viewport={{ once: true }}
-                  transition={{ duration: 0.5, delay: i * 0.05, ease: [0.22, 1, 0.36, 1] }}
-                >
-                  <span className="gh-row-icon" aria-hidden="true">{symbol}</span>
-                  <div style={{ minWidth: 0 }}>
-                    <p>
-                      {verb}{' '}
-                      <a href={repoUrl(activity)} target="_blank" rel="noopener noreferrer">
-                        {activity.repo.name}
-                      </a>
-                    </p>
-                    {detail && <small>{detail}</small>}
-                  </div>
-                  <time dateTime={activity.created_at}>
-                    {formatDistanceToNow(new Date(activity.created_at), { addSuffix: true })}
-                  </time>
-                </motion.li>
-              );
-            })}
-          </ul>
-        )}
+    <div className="gh-panel">
+      <div className="gh-label">
+        <h3>Recently shipped</h3>
       </div>
-    </section>
+
+      {error && <p className="sc-error">{error}</p>}
+
+      {loading ? (
+        <div style={{ display: 'grid', gap: 10 }}>
+          {[0, 1, 2, 3, 4].map((i) => (
+            <div key={i} className="sc-skeleton" style={{ height: 44, borderRadius: 6 }} />
+          ))}
+        </div>
+      ) : (
+        <ul className="gh-rows">
+          {activities.map((activity, i) => {
+            const { verb } = activityLabel(activity);
+            const symbol = typeSymbol[activity.type] || '·';
+            return (
+              <motion.li
+                key={activity.id}
+                className="gh-row"
+                initial={{ opacity: 0, y: 12 }}
+                whileInView={{ opacity: 1, y: 0 }}
+                viewport={{ once: true }}
+                transition={{ duration: 0.5, delay: i * 0.05, ease: [0.22, 1, 0.36, 1] }}
+              >
+                <span className="gh-row-icon" aria-hidden="true">{symbol}</span>
+                <p>
+                  <span className="sr-only">{verb} </span>
+                  <a href={repoUrl(activity)} target="_blank" rel="noopener noreferrer" title={`${verb} ${activity.repo.name}`}>
+                    {shortName(activity)}
+                  </a>
+                </p>
+                <time dateTime={activity.created_at}>
+                  {formatDistanceToNow(new Date(activity.created_at), { addSuffix: true })}
+                </time>
+              </motion.li>
+            );
+          })}
+        </ul>
+      )}
+    </div>
   );
 }

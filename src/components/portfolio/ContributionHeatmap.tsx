@@ -41,6 +41,8 @@ interface ContributionHeatmapProps {
 }
 
 const DAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+/** Cell size in px: a full year fits the left column of the GitHub section. */
+const CELL = 10;
 
 const getLevel = (count: number): 0 | 1 | 2 | 3 | 4 => {
   if (count === 0) return 0;
@@ -97,94 +99,88 @@ export function ContributionHeatmap({ username }: ContributionHeatmapProps) {
 
   if (loading) {
     return (
-      <section className="sc-section gh-block">
-        <div className="sc-wrap">
-          <div className="gh-label"><h3>Contributions</h3></div>
-          <div className="sc-skeleton" style={{ height: 128 }} />
+      <div className="gh-panel">
+        <div className="gh-label">
+          <h3>Contributions</h3>
         </div>
-      </section>
+        <div className="sc-skeleton" style={{ height: 120 }} />
+      </div>
     );
   }
 
   const monthLabels = data ? formatMonthLabels(data.weeks) : [];
   const weekCount = data?.weeks.length ?? 0;
-  const gridStyle = data ? { gridTemplateColumns: `repeat(${weekCount}, 13px)` } : undefined;
+  const gridStyle = { display: 'grid', gap: 2, gridTemplateColumns: `repeat(${weekCount}, ${CELL}px)` };
+  const cell = { width: CELL, height: CELL };
 
   return (
-    <section className="sc-section gh-block">
-      <div className="sc-wrap">
-        <div className="gh-label">
-          <h3>Contributions</h3>
-          <p>The last twelve months, one square a day.</p>
-        </div>
+    <div className="gh-panel">
+      <div className="gh-label">
+        <h3>Contributions</h3>
+        {data && (
+          <p>
+            <strong>{data.totalContributions.toLocaleString()}</strong> in the last year
+          </p>
+        )}
+      </div>
 
-        {error && <p className="sc-error">{error}</p>}
+      {error && <p className="sc-error">{error}</p>}
 
-        {!error && data && (
-          <motion.div
-            initial={{ opacity: 0, y: 12 }}
-            whileInView={{ opacity: 1, y: 0 }}
-            viewport={{ once: true }}
-            transition={{ duration: 0.6 }}
-            className="gh-heat"
-          >
-            <div className="inline-block min-w-max">
-              {/* Month labels */}
-              <div className="mb-1.5 grid gap-0.5 pl-8" style={gridStyle}>
-                {monthLabels.map((m, i) => (
-                  <div key={i} className="w-[13px] overflow-visible text-[11px] leading-none" style={{ color: 'var(--sc-soft)' }}>
-                    {m}
-                  </div>
+      {!error && data && (
+        <motion.div
+          initial={{ opacity: 0, y: 12 }}
+          whileInView={{ opacity: 1, y: 0 }}
+          viewport={{ once: true }}
+          transition={{ duration: 0.6 }}
+          className="gh-heat"
+        >
+          <div className="gh-heat-inner">
+            <div className="gh-months" style={gridStyle}>
+              {monthLabels.map((m, i) => (
+                <span key={i}>{m}</span>
+              ))}
+            </div>
+
+            <div className="gh-heat-body">
+              <div className="gh-days">
+                {DAYS.map((day, i) => (
+                  <span key={day} style={{ height: CELL, visibility: i % 2 === 1 ? 'visible' : 'hidden' }}>
+                    {day}
+                  </span>
                 ))}
               </div>
 
-              <div className="flex gap-1">
-                {/* Day labels */}
-                <div className="flex flex-col gap-0.5 pr-2">
-                  {DAYS.map((day, i) => (
-                    <div
-                      key={day}
-                      className="flex h-[13px] items-center text-[11px] leading-none"
-                      style={{ color: 'var(--sc-soft)', visibility: i % 2 === 1 ? 'visible' : 'hidden' }}
-                    >
-                      {day}
-                    </div>
-                  ))}
-                </div>
-
-                {/* Cells */}
-                <div className="grid gap-0.5" style={gridStyle}>
-                  {data.weeks.map((week) => (
-                    <div key={week.firstDay} className="grid gap-0.5">
-                      {week.days.map((day, di) => (
-                        <div
-                          key={di}
-                          className="h-[13px] w-[13px] rounded-[2px] relative cursor-default group"
-                          style={{ background: cellColors[day.level] }}
-                          title={day.date ? `${day.count} contributions on ${day.date}` : ''}
-                        />
-                      ))}
-                    </div>
-                  ))}
-                </div>
-              </div>
-
-              <div className="gh-legend">
-                <span>
-                  <strong>{data.totalContributions.toLocaleString()}</strong> contributions in the last year
-                </span>
-                <div className="flex items-center gap-1.5">
-                  <span>Less</span>
-                  {cellColors.map((c, i) => (
-                    <div key={i} className="h-3 w-3 rounded-[2px]" style={{ background: c }} />
-                  ))}
-                  <span>More</span>
-                </div>
+              <div style={gridStyle}>
+                {data.weeks.map((week) => (
+                  <div key={week.firstDay} style={{ display: 'grid', gap: 2 }}>
+                    {week.days.map((day, di) => (
+                      <div
+                        key={di}
+                        className="gh-cell"
+                        style={{ ...cell, background: cellColors[day.level] }}
+                        title={day.date ? `${day.count} contributions on ${day.date}` : ''}
+                      />
+                    ))}
+                  </div>
+                ))}
               </div>
             </div>
-          </motion.div>
-        )}
-      </div>
-    </section>
+          </div>
+        </motion.div>
+      )}
+
+      {!error && data && (
+        <div className="gh-legend">
+          <span>One square a day</span>
+          <div className="gh-legend-scale">
+            <span>Less</span>
+            {cellColors.map((c, i) => (
+              <i key={i} style={{ background: c }} />
+            ))}
+            <span>More</span>
+          </div>
+        </div>
+      )}
+    </div>
   );
 }

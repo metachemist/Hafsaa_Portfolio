@@ -10,7 +10,6 @@ interface FooterProps {
 
 const links = [
   { href: '#about-me', label: 'About' },
-  { href: '#experience', label: 'Experience' },
   { href: '#projects', label: 'Projects' },
   { href: '#techstack', label: 'Skills' },
   { href: '#education', label: 'Background' },
