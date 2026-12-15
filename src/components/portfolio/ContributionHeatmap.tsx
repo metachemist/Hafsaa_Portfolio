@@ -53,11 +53,11 @@ const getLevel = (count: number): 0 | 1 | 2 | 3 | 4 => {
 };
 
 const cellColors = [
-  'rgba(240,235,225,0.06)',
-  'rgba(240,235,225,0.22)',
-  'rgba(240,235,225,0.45)',
-  'rgba(240,235,225,0.72)',
-  '#f0ebe1',
+  'var(--ed-surface)',
+  'color-mix(in srgb, var(--ed-accent) 45%, var(--ed-bg))',
+  'var(--ed-accent)',
+  'color-mix(in srgb, var(--ed-accent) 50%, var(--ed-text))',
+  'var(--ed-text)',
 ];
 
 const formatMonthLabels = (weeks: ContributionWeek[]) => {
