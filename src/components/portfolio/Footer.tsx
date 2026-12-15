@@ -8,15 +8,6 @@ interface FooterProps {
   name: string;
 }
 
-const links = [
-  { href: '#about-me', label: 'About' },
-  { href: '#projects', label: 'Projects' },
-  { href: '#techstack', label: 'Skills' },
-  { href: '#education', label: 'Background' },
-  { href: '#stats', label: 'GitHub' },
-  { href: '#contact', label: 'Contact' },
-];
-
 export function Footer({ name }: FooterProps) {
   const firstName = name.split(' ')[0];
 
@@ -31,17 +22,6 @@ export function Footer({ name }: FooterProps) {
             AI engineer.
           </p>
         </div>
-
-        <nav aria-label="Footer navigation">
-          <p>Explore</p>
-          <div className="fx-links">
-            {links.map((l) => (
-              <a key={l.href} className="wave-target" href={l.href}>
-                <WaveText text={l.label} />
-              </a>
-            ))}
-          </div>
-        </nav>
 
         <div className="fx-contact">
           <p>Get in touch</p>
