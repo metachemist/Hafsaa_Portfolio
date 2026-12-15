@@ -9,7 +9,6 @@ export const siteConfig = {
   linkedinUrl: 'https://www.linkedin.com/in/hafsashahid03/',
   githubUrl: 'https://github.com/metachemist',
   avatarUrl: '/images/portrait-web.jpg',
-  faviconUrl: '/images/favicon.png',
   resumeUrl: '#resumes',
   /** One resume per role; all live in public/documents. */
   resumes: [

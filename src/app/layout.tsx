@@ -34,9 +34,6 @@ export const metadata: Metadata = {
   description: `Portfolio of ${siteConfig.name} - ${siteConfig.bio}`,
   keywords: [siteConfig.name, "Forward Deployed AI Engineer", "Forward Deployed Engineer", "AI Engineer", "Full Stack Engineer", "Software Engineer", "Backend Engineer", "RAG", "FastAPI", "Next.js", "TypeScript", "Python", "Portfolio"],
   authors: [{ name: siteConfig.name }],
-  icons: {
-    icon: siteConfig.faviconUrl,
-  },
   openGraph: {
     title: `${siteConfig.name} | ${siteConfig.role}`,
     description: "Portfolio showcasing projects, skills, and live GitHub activity",
