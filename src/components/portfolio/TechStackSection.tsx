@@ -18,7 +18,7 @@ const specimens: Specimen[] = [
   {
     title: 'Backend & APIs',
     note: 'Authenticated, rate-limited services with migrations and tests.',
-    items: ['FastAPI', 'REST APIs', 'OAuth 2.0', 'JWT', 'Webhooks', 'SQLAlchemy', 'Alembic', 'Redis'],
+    items: ['FastAPI', 'REST APIs', 'OAuth 2.0', 'JWT', 'Webhooks', 'SQLAlchemy', 'Alembic'],
   },
   {
     title: 'Languages & Frontend',
@@ -33,7 +33,7 @@ const specimens: Specimen[] = [
   {
     title: 'Automation & Integrations',
     note: 'Client workflows wired across the tools teams already use.',
-    items: ['n8n', 'Playwright', 'Gmail API', 'Google Workspace APIs', 'Zoho Mail API', 'Odoo CRM', 'Firecrawl'],
+    items: ['n8n', 'Playwright', 'Gmail API', 'Google Workspace APIs', 'Zoho Mail API', 'Odoo CRM', 'Firecrawl', 'Obsidian'],
   },
   {
     title: 'Testing, CI & Deployment',

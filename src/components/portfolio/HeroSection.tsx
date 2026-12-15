@@ -15,17 +15,17 @@ interface HeroSectionProps {
   resumeUrl?: string;
 }
 
-const TITLE_LINES = ['AI SYSTEMS', 'ENGINEER'];
+const TITLE_LINES = ['FORWARD', 'DEPLOYED', 'AI ENGINEER'];
 const ROLES = [
-  '/AI ENGINEER',
   '/FORWARD DEPLOYED AI ENGINEER',
+  '/AI ENGINEER',
   '/FULL STACK ENGINEER',
   '/SOFTWARE ENGINEER',
   '/BACKEND ENGINEER',
 ];
 
 const HERO_CODE = `const hafsa = {
-  roles: ["AI", "Forward Deployed", "Full Stack", "Software", "Backend"],
+  roles: ["Forward Deployed AI", "AI", "Full Stack", "Software", "Backend"],
   location: "${siteConfig.location}",
   stack: ["Python", "TypeScript", "FastAPI", "Next.js", "PostgreSQL"],
   focus: ["RAG", "agents", "evals", "n8n pipelines"],
@@ -269,7 +269,7 @@ export function HeroSection({ name, title, bio, avatarUrl, githubUrl, resumeUrl 
             <p>
               <strong>Forward-deployed engineering training</strong>
               <br />
-              Open to AI, full stack &amp; backend roles
+              Open to forward deployed, AI &amp; full stack roles
               <br />
               <span>{siteConfig.location}</span>
             </p>

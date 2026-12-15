@@ -52,7 +52,7 @@ export function ContactSection({ email, github, linkedin, location }: ContactSec
         <div className="ct-opening">
           <RevealHeading text="Let’s talk." />
           <p>
-            Whether it&apos;s an AI, full stack, backend or forward-deployed role, or an automation that&apos;s eating
+            Whether it&apos;s a forward-deployed, AI, full stack or backend role, or an automation that&apos;s eating
             your week, my inbox is open. Based in {location}, working remotely.
           </p>
 
