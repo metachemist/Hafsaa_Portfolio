@@ -4,7 +4,7 @@ import {
   getAllRepos,
   getUserStats,
   getRecentContributions,
-  getRecentRepoActivity,
+  getRecentCommits,
 } from '@/lib/github/github-api';
 
 const CACHE_NO_STORE = { 'Cache-Control': 'no-store, max-age=0' } as const;
@@ -60,8 +60,8 @@ export async function GET(
         return await handleStats(username);
       case 'contributions':
         return await handleContributions(username);
-      case 'activity':
-        return await handleActivity(username);
+      case 'commits':
+        return await handleCommits(username);
       default:
         return NextResponse.json(
           { error: `Unknown endpoint ${resource}` },
@@ -103,7 +103,7 @@ async function handleContributions(username: string) {
   return NextResponse.json(contributions, { headers: CACHE_NO_STORE });
 }
 
-async function handleActivity(username: string) {
-  const events = await cached(`activity:${username}`, () => getRecentRepoActivity(username));
-  return NextResponse.json(events, { headers: CACHE_NO_STORE });
+async function handleCommits(username: string) {
+  const commits = await cached(`commits:${username}`, () => getRecentCommits(username));
+  return NextResponse.json(commits, { headers: CACHE_NO_STORE });
 }

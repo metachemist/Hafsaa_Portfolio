@@ -138,29 +138,6 @@ interface ContributionRange {
   to: string;
 }
 
-export interface GitHubActivity {
-  id: string;
-  type: string;
-  actor: { login: string; avatar_url: string };
-  repo: { name: string; url: string };
-  created_at: string;
-  payload: Record<string, unknown>;
-}
-
-/**
- * Event types the activity feed knows how to render. Anything else returned
- * by the events feed (ReleaseEvent, PublicEvent, SponsorshipEvent, …) is
- * dropped so the feed never falls through to a meaningless "Updated" label.
- */
-const SUPPORTED_ACTIVITY_TYPES = new Set([
-  'PushEvent',
-  'PullRequestEvent',
-  'IssuesEvent',
-  'CreateEvent',
-  'WatchEvent',
-  'ForkEvent',
-]);
-
 export interface GitHubStats {
   totalStars: number;
   totalForks: number;
@@ -208,28 +185,56 @@ export async function getAllRepos(username: string): Promise<GitHubRepo[]> {
   return repos;
 }
 
+export interface RecentCommit {
+  sha: string;
+  message: string;
+  url: string;
+  date: string;
+  repo: string;
+  repoUrl: string;
+}
+
+interface GitHubCommitResponse {
+  sha: string;
+  html_url: string;
+  commit: { message: string; author: { date: string } | null; committer: { date: string } | null };
+}
+
 /**
- * Recent activity for a user.
+ * The user's latest commits across their own repos, newest first.
  *
- * Uses GitHub's single `/users/{username}/events` feed rather than the old
- * approach of fanning out over the 5 most recently pushed repos and pulling
- * commits + stargazers + forks for each (16 requests, and a 403 on every
- * stargazers call for fine-grained tokens).
- *
- * One request now covers PushEvent, PullRequestEvent, IssuesEvent,
- * CreateEvent, WatchEvent and ForkEvent — the exact set `ActivityFeed`
- * renders.
+ * GitHub's public events feed lags by hours and drops pushes, so instead this
+ * takes the few most recently pushed repos (whose `pushed_at` is current) and
+ * reads their commit lists directly: one request per repo.
  */
-export async function getRecentRepoActivity(username: string): Promise<GitHubActivity[]> {
-  const events = await fetchGitHubRESTSafe<GitHubActivity[]>(
-    `/users/${username}/events?per_page=30`,
-    []
+export async function getRecentCommits(username: string, limit = 3): Promise<RecentCommit[]> {
+  const repos = (await getAllRepos(username))
+    .filter((r) => !r.fork && !r.archived)
+    .sort((a, b) => new Date(b.pushed_at).getTime() - new Date(a.pushed_at).getTime())
+    .slice(0, limit);
+
+  const perRepo = await Promise.all(
+    repos.map(async (repo) => {
+      const commits = await fetchGitHubRESTSafe<GitHubCommitResponse[]>(
+        `/repos/${repo.full_name}/commits?author=${encodeURIComponent(username)}&per_page=${limit}`,
+        [],
+      );
+      return commits.map((c) => ({
+        sha: c.sha,
+        // First line only: the subject of the commit message.
+        message: c.commit.message.split('\n')[0],
+        url: c.html_url,
+        date: c.commit.author?.date ?? c.commit.committer?.date ?? repo.pushed_at,
+        repo: repo.name,
+        repoUrl: repo.html_url,
+      }));
+    }),
   );
 
-  return events
-    .filter((event) => SUPPORTED_ACTIVITY_TYPES.has(event.type))
-    .sort((a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime())
-    .slice(0, 12);
+  return perRepo
+    .flat()
+    .sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime())
+    .slice(0, limit);
 }
 
 const CONTRIBUTIONS_QUERY = gql`

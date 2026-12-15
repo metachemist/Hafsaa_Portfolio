@@ -14,6 +14,8 @@ interface NavigationProps {
 export function Navigation({ sections }: NavigationProps) {
   const [activeSection, setActiveSection] = useState('hero');
   const [open, setOpen] = useState(false);
+  // Hidden while the visitor scrolls up; shown again on scroll down or near the top.
+  const [hidden, setHidden] = useState(false);
 
   useEffect(() => {
     // Resolve the DOM nodes once instead of on every scroll event.
@@ -22,9 +24,17 @@ export function Navigation({ sections }: NavigationProps) {
       .filter((t): t is { id: string; el: HTMLElement } => t.el !== null);
 
     let frame = 0;
+    let lastY = window.scrollY;
 
     const update = () => {
       frame = 0;
+      const y = window.scrollY;
+      // A few pixels of tolerance so tiny jitters don't toggle it.
+      if (y < 80) setHidden(false);
+      else if (y < lastY - 4) setHidden(true);
+      else if (y > lastY + 4) setHidden(false);
+      if (Math.abs(y - lastY) > 4) lastY = y;
+
       const scrollPosition = window.scrollY + window.innerHeight / 3;
       for (const { id, el } of targets) {
         const { offsetTop, offsetHeight } = el;
@@ -72,8 +82,10 @@ export function Navigation({ sections }: NavigationProps) {
     <motion.header
       className="nv"
       initial={{ opacity: 0, y: -12 }}
-      animate={{ opacity: 1, y: 0 }}
-      transition={{ duration: 0.5, delay: 0.2 }}
+      animate={hidden && !open ? { opacity: 0, y: -100 } : { opacity: 1, y: 0 }}
+      transition={{ duration: 0.35, ease: [0.22, 1, 0.36, 1] }}
+      style={{ pointerEvents: hidden && !open ? 'none' : undefined }}
+      aria-hidden={hidden && !open ? true : undefined}
     >
       <div className="nv-pill">
         <button type="button" className="nv-name" onClick={() => scrollToSection('hero')}>

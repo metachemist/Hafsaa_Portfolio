@@ -2,8 +2,6 @@
 
 import { AnimatePresence, motion } from 'framer-motion';
 import { useState, type ReactNode } from 'react';
-import { formatDistanceToNow } from 'date-fns';
-import { useGithubData } from '@/hooks/use-github-data';
 import { SectionHeading } from './SectionHeading';
 
 interface FeaturedProject {
@@ -89,9 +87,6 @@ const products: FeaturedProject[] = [
       { label: 'Repository', href: 'https://github.com/metachemist/Evolution-of-TodoList' },
     ],
   },
-];
-
-const automations: FeaturedProject[] = [
   {
     id: 'proposal-engine',
     name: 'B2B Proposal Engine',
@@ -120,42 +115,26 @@ const automations: FeaturedProject[] = [
     stack: ['n8n', 'Zoho Mail API', 'Google Sheets', 'Webhooks', 'OAuth 2.0'],
   },
   {
-    id: 'carousel',
-    name: 'Carousel Studio',
-    short: 'LinkedIn content pipeline',
-    kicker: 'Automation · n8n',
-    context: 'Automation project',
+    id: 'nlp-error-detection',
+    name: 'NLP Based Grammar and Spelling Error Detection',
+    short: 'Layered NLP error detection',
+    kicker: 'NLP · Python',
+    context: 'Open-source project',
     points: [
-      '13-node n8n pipeline that parses PDFs via the PDF.co API, generates carousel copy with GPT-4o and uploads to Google Drive.',
+      'Layered NLP pipeline that flags spelling and grammar mistakes in English text and highlights them in a Streamlit web app.',
+      'spaCy tokenization and sentence segmentation, then dictionary and edit-distance spelling correction with pyspellchecker.',
+      'About seven hand-written grammar rules over POS tags and the dependency parse.',
+      'Optional T5 seq2seq grammar correction from Hugging Face, diffed against the input; evaluated on a 36-pair minimal-pair test set.',
     ],
-    highlight: 'Creation time down from hours to under 3 minutes, with no manual steps.',
-    stack: ['n8n', 'GPT-4o', 'PDF.co API', 'Google Drive'],
+    highlight: 'The rule-based layers run offline in milliseconds; the Transformer layer is optional.',
+    stack: ['Python', 'spaCy', 'pyspellchecker', 'Hugging Face Transformers', 'T5', 'Streamlit'],
+    links: [
+      { label: 'Live demo', href: 'https://nlp-based-grammar-and-spelling-error-detection.streamlit.app/' },
+      { label: 'Repository', href: 'https://github.com/metachemist/NLP-Based-Grammar-and-Spelling-Error-Detection' },
+    ],
   },
 ];
 
-interface Repo {
-  id: number;
-  name: string;
-  description: string | null;
-  html_url: string;
-  language: string | null;
-  pushed_at: string;
-  fork: boolean;
-  archived: boolean;
-}
-
-/** Lower-cased repo names shown in the open-source row. */
-const featuredRepos = new Set([
-  'nlp-based-grammar-and-spelling-error-detection',
-  'cortex',
-  'queuing-simulator',
-]);
-
-const prettyRepoName = (name: string) =>
-  name
-    .split('-')
-    .map((w) => (w.length > 3 ? w[0].toUpperCase() + w.slice(1) : w))
-    .join(' ');
 
 function DocIcon() {
   return (
@@ -285,11 +264,6 @@ function ProjectGroup({ projects }: { projects: FeaturedProject[] }) {
 }
 
 export function ProjectsSection({ username }: { username: string }) {
-  const { data, loading, error } = useGithubData<Repo[]>(`/api/github/repos?username=${username}`);
-  const repos = (data ?? [])
-    .filter((r) => !r.fork && !r.archived && featuredRepos.has(r.name.toLowerCase()))
-    .slice(0, 3);
-
   return (
     <section id="projects" className="sc-section">
       <div className="sc-wrap">
@@ -302,53 +276,11 @@ export function ProjectsSection({ username }: { username: string }) {
           }
         />
         <p className="sc-intro">
-          RAG systems, agents and full-stack apps, built end to end with tests, migrations and CI. Open a folder to
+          RAG systems, agents, client automations and full-stack apps, built end to end with tests, migrations and CI. Open a folder to
           see how it works.
         </p>
 
         <ProjectGroup projects={products} />
-
-        <div className="pf-sub">
-          <h3>Automation work.</h3>
-        </div>
-        <ProjectGroup projects={automations} />
-
-        <div className="pf-sub">
-          <h3>More on GitHub.</h3>
-          <a className="sc-link" href={`https://github.com/${username}?tab=repositories`} target="_blank" rel="noopener noreferrer">
-            All repositories <span className="sc-arrow" aria-hidden="true">↗</span>
-          </a>
-        </div>
-
-        {error && <p className="sc-error">{error}</p>}
-
-        <div className="pf-grid">
-          {loading
-            ? [0, 1, 2].map((i) => <div key={i} className="sc-skeleton" style={{ height: 260 }} />)
-            : repos.map((r, i) => {
-                const title = prettyRepoName(r.name);
-                return (
-                  <FolderItem key={r.id} index={i}>
-                    <a className="pf-folder" href={r.html_url} target="_blank" rel="noopener noreferrer">
-                      <span className="sr-only">{title} on GitHub</span>
-                      <FolderScene title={title} kicker={r.language ?? 'Repository'} />
-                    </a>
-                    <div className="pf-caption">
-                      <span>
-                        {r.language ? `${r.language} · ` : ''}
-                        updated {formatDistanceToNow(new Date(r.pushed_at), { addSuffix: true })}
-                      </span>
-                      <a className="pf-action" href={r.html_url} target="_blank" rel="noopener noreferrer">
-                        View repo <span aria-hidden="true">↗</span>
-                      </a>
-                    </div>
-                    {r.description && (
-                      <p style={{ margin: '0 4px', color: 'var(--sc-soft)', fontSize: 14, lineHeight: 1.6 }}>{r.description}</p>
-                    )}
-                  </FolderItem>
-                );
-              })}
-        </div>
       </div>
     </section>
   );

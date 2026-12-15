@@ -47,8 +47,6 @@ export default function Home() {
 
       <ContactSection
         email={siteConfig.email}
-        github={siteConfig.githubUrl}
-        linkedin={siteConfig.linkedinUrl}
         location={siteConfig.location}
       />
 

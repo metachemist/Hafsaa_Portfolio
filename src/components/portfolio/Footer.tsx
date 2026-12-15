@@ -26,9 +26,9 @@ export function Footer({ name }: FooterProps) {
         <div className="fx-id">
           <h2>{firstName}.</h2>
           <p>
-            AI, full stack &amp;
+            Forward deployed
             <br />
-            backend engineer.
+            AI engineer.
           </p>
         </div>
 

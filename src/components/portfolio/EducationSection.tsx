@@ -31,7 +31,10 @@ const stops: Stop[] = [
     date: 'Feb 2024 – Present',
     title: 'Forward-Deployed Engineering Training',
     place: 'Governor Initiative for Artificial Intelligence',
-    description: 'TypeScript, Python and cloud deployment, focused on autonomous AI agent systems.',
+    placeNote: 'Panaversity',
+    description:
+      'Started with TypeScript and web development, moved on to cloud and Docker, and now training as a forward deployed engineer on agentic AI with Claude, Claude Code and MCP.',
+    tags: ['TypeScript', 'Docker', 'Cloud', 'Claude Code', 'MCP'],
     now: true,
   },
   {
@@ -53,6 +56,16 @@ const stops: Stop[] = [
     description:
       'Designed the workflow logic for intern-built n8n location automations with appointment booking, guided interns through Firecrawl integration and reviewed their code for deployment readiness.',
     tags: ['n8n', 'Firecrawl', 'Code review'],
+  },
+  {
+    id: 'freelance',
+    badge: 'Ongoing',
+    date: 'Nov 2026 – Present',
+    title: 'Forward Deployed AI Engineer',
+    place: 'Freelance',
+    description: 'Built a RAG system and chatbots for clients and integrated them into their existing systems.',
+    tags: ['RAG', 'Chatbots', 'Integration'],
+    now: true,
   },
 ];
 
