@@ -8,7 +8,7 @@ export const siteConfig = {
   githubUsername: 'metachemist',
   linkedinUrl: 'https://www.linkedin.com/in/hafsashahid03/',
   githubUrl: 'https://github.com/metachemist',
-  avatarUrl: '/images/portrait-web.jpg',
+  avatarUrl: '/images/portrait-bw.jpg',
   resumeUrl: '#resumes',
   /** One resume per role; all live in public/documents. */
   resumes: [

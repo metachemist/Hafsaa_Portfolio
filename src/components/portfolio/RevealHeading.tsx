@@ -21,7 +21,8 @@ const wordVariants: Variants = {
 
 /**
  * Editorial heading whose words rise into view one after another as it
- * scrolls in. Falls back to plain static text under prefers-reduced-motion.
+ * scrolls in. Renders as plain static text until hydrated (and under
+ * prefers-reduced-motion), so it is never left invisible if JS fails.
  */
 export function RevealHeading({
   text,
@@ -30,15 +31,21 @@ export function RevealHeading({
   style,
   stagger = 0.08,
 }: RevealHeadingProps) {
-  // `useReducedMotion()` is always false on the server, so gate it behind mount
-  // to keep the first client render identical to the SSR markup — otherwise the
-  // hydration mismatch leaves the words frozen in their hidden (clipped) state.
+  // Progressive enhancement: the server HTML and the first client render are
+  // plain, visible text. The animated (initially clipped) version only takes
+  // over once React has hydrated on a browser that can actually run the
+  // in-view trigger. If JS fails, hydration breaks, or IntersectionObserver is
+  // missing, the heading simply stays readable instead of hidden forever.
   const prefersReducedMotion = useReducedMotion();
   const hasMounted = useHasMounted();
-  const reduceMotion = prefersReducedMotion && hasMounted;
+  const canAnimate =
+    hasMounted &&
+    !prefersReducedMotion &&
+    typeof window !== 'undefined' &&
+    'IntersectionObserver' in window;
   const words = text.split(' ');
 
-  if (reduceMotion) {
+  if (!canAnimate) {
     return (
       <Tag className={className} style={style}>
         {text}

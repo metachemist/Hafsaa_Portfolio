@@ -278,7 +278,7 @@
 .hx-portrait { position: absolute; z-index: 2; left: 50%; bottom: var(--hx-img-bottom); width: var(--hx-img-w);
   aspect-ratio: 20 / 23; margin-left: calc(var(--hx-img-w) / -2); border-radius: 9px; overflow: hidden;
   background: var(--ed-surface-2); display: block; }
-.hx-portrait img, .bx-portrait img, .hx-traveller img { object-fit: cover; object-position: 68% 50%; filter: grayscale(1) contrast(1.05); }
+.hx-portrait img, .bx-portrait img, .hx-traveller img { object-fit: cover; object-position: 50% 50%; filter: grayscale(1) contrast(1.05); }
 
 /* Year + terminal line */
 .hx-foot { position: absolute; z-index: 4; left: 0; right: 0; bottom: 28px; display: flex;
