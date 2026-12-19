@@ -1,18 +1,27 @@
 'use client';
 
 import { AnimatePresence, motion } from 'framer-motion';
-import { useState, type ReactNode } from 'react';
+import { Fragment, useState, type ReactNode } from 'react';
 import { SectionHeading } from './SectionHeading';
 
 interface FeaturedProject {
   id: string;
   name: string;
+  /** Caption under the folder. */
   short: string;
+  /** Small label on the folder's preview paper. */
   kicker: string;
-  context: string;
-  points: string[];
+  /** One plain-English sentence: what it is and who it is for. */
+  summary: string;
+  /** Quick facts, shown as a label / value list. */
+  facts: { label: string; value: string }[];
+  /** Why it was needed. Only where the source material supports it. */
+  problem?: string;
+  /** Short, labelled bullets: "Label: what it does." */
+  built: { label: string; text: string }[];
+  /** The outcome, in one or two sentences. */
+  result: string;
   stack: string[];
-  highlight: string;
   links?: { label: string; href: string }[];
 }
 
@@ -20,18 +29,27 @@ const products: FeaturedProject[] = [
   {
     id: 'rehnuma',
     name: 'Rehnuma',
-    short: 'Hybrid-retrieval admissions assistant',
+    short: 'Admissions assistant',
     kicker: 'Final year project · RAG',
-    context: 'Final Year Project',
-    points: [
-      'Bilingual (English / Roman Urdu) RAG assistant for University of Karachi admissions: PostgreSQL full-text search plus pgvector similarity fused with Reciprocal Rank Fusion, and Gemini generation with retry and secondary-model fallback.',
-      'Migrated embeddings from OpenAI to Gemini (768-d) with an Alembic migration and full re-embedding when the API budget ran out.',
-      'Next.js 14 chat interface with streaming responses, JWT auth and an admin dashboard; API layer with Redis caching and rate limiting and four Alembic migrations.',
-      'pytest unit tests and a GitHub Actions pipeline (ruff, pytest against pgvector Postgres); deployed on Vercel, Render and Neon.',
+    summary:
+      'A chat assistant that answers University of Karachi admission questions in English and Roman Urdu, using the university\u2019s own documents.',
+    facts: [
+      { label: 'Type', value: 'Final year project' },
+      { label: 'Hosting', value: 'Vercel, Render, Neon' },
     ],
-    highlight:
-      'Evaluated on 38 labeled queries: hybrid retrieval raised recall@5 from 76% to 89% over keyword-only, with recall@10 of 82% keyword, 95% hybrid and 100% semantic.',
-    stack: ['Next.js 14', 'TypeScript', 'FastAPI', 'PostgreSQL', 'pgvector (Neon)', 'Redis', 'Alembic', 'Gemini API'],
+    problem:
+      'Students ask the same admission questions in different words and in two languages, and every answer has to come from official documents. Keyword search alone missed too many of the right passages.',
+    built: [
+      { label: 'Hybrid search', text: 'Keyword search (PostgreSQL full-text) and meaning-based search (pgvector), merged with Reciprocal Rank Fusion.' },
+      { label: 'Answers', text: 'Gemini writes the reply, retrying and falling back to a second model if a call fails.' },
+      { label: 'Chat app', text: 'Next.js interface with streaming replies, JWT login and an admin dashboard.' },
+      { label: 'API', text: 'FastAPI with Redis caching, rate limiting and four Alembic migrations.' },
+      { label: 'Model switch', text: 'Moved every embedding from OpenAI to Gemini when the API budget ran out, with a migration and a full re-embed.' },
+      { label: 'Testing', text: 'pytest unit tests and a GitHub Actions pipeline (ruff, pytest against a pgvector Postgres).' },
+    ],
+    result:
+      'On 38 labelled test questions, hybrid search put the right passage in the top 5 results 89% of the time, up from 76% with keyword search alone.',
+    stack: ['Next.js 14', 'TypeScript', 'FastAPI', 'PostgreSQL', 'pgvector', 'Redis', 'Alembic', 'Gemini API'],
     links: [
       { label: 'Live demo', href: 'https://hybrid-retrieval-based-conversation-indol.vercel.app' },
       { label: 'Repository', href: 'https://github.com/metachemist/Hybrid-Retrieval-Based-Conversational-Assistant-for-University-Admissions' },
@@ -42,14 +60,21 @@ const products: FeaturedProject[] = [
     name: 'Digital FTE',
     short: 'Autonomous business agent',
     kicker: 'Hackathon · Agents',
-    context: 'Hackathon project, solo',
-    points: [
-      'Human-in-the-loop autonomous agent: PM2-managed Python watchers (Gmail, filesystem) feed an Obsidian vault.',
-      'A rule-based planning engine handles YAML-configured risk classification, prompt-injection filtering and JSONL audit logging.',
-      'Approved actions run through Claude Code skills across Gmail, LinkedIn, X, Facebook, Instagram and Odoo CRM, using Playwright and native APIs.',
-      'Covered with pytest unit and integration tests; containerized with Docker.',
+    summary:
+      'An AI agent that watches email and files, prepares business tasks, and only carries them out after a person approves them.',
+    facts: [
+      { label: 'Type', value: 'Hackathon project' },
+      { label: 'Role', value: 'Solo' },
     ],
-    highlight: 'Nothing leaves without a human approval gate, and every action lands in an audit log.',
+    problem:
+      'An agent that can post, email and update a CRM is useful, but it should never act on its own. Every action needed a human check and a record.',
+    built: [
+      { label: 'Watchers', text: 'Python scripts, kept alive by PM2, watch Gmail and the file system and drop tasks into an Obsidian vault.' },
+      { label: 'Safety checks', text: 'A rule-based planner sorts tasks by risk (rules in YAML), filters prompt-injection attempts and logs to JSONL.' },
+      { label: 'Actions', text: 'Approved tasks run as Claude Code skills across Gmail, LinkedIn, X, Facebook, Instagram and Odoo CRM.' },
+      { label: 'Testing', text: 'pytest unit and integration tests; packaged with Docker.' },
+    ],
+    result: 'Nothing goes out without a human approval, and every action lands in an audit log.',
     stack: ['Python', 'Claude Code skills', 'Playwright', 'Gmail API', 'Odoo CRM', 'PM2', 'Docker', 'Obsidian'],
     links: [{ label: 'Repository', href: 'https://github.com/metachemist/Full-Time-Employee' }],
   },
@@ -58,13 +83,18 @@ const products: FeaturedProject[] = [
     name: 'Physical AI Textbook',
     short: 'AI textbook with RAG',
     kicker: 'Hackathon · RAG',
-    context: 'Hackathon project, solo',
-    points: [
-      'AI textbook platform: Docusaurus frontend, FastAPI backend, Qdrant vector search with sentence-transformers embeddings, an OpenRouter LLM gateway and Neon Postgres.',
-      'Selected-text Q&A, content personalization, Urdu translation and retrieval-tool agents.',
-      'A 30-question golden-set benchmark script and CI/CD workflows.',
+    summary: 'An online textbook with a built-in AI tutor: highlight any passage and ask about it, in English or Urdu.',
+    facts: [
+      { label: 'Type', value: 'Hackathon project' },
+      { label: 'Role', value: 'Solo' },
     ],
-    highlight: 'Highlight any passage and ask about it, in English or Urdu.',
+    built: [
+      { label: 'Ask about a passage', text: 'Select text and ask a question; answers are grounded in the book\u2019s own content.' },
+      { label: 'Search', text: 'Qdrant vector search over sentence-transformers embeddings, with answers generated through OpenRouter.' },
+      { label: 'Reader tools', text: 'Content personalisation, Urdu translation and agents that call retrieval tools.' },
+      { label: 'Platform', text: 'Docusaurus front end, FastAPI back end and Neon Postgres, with CI/CD workflows.' },
+    ],
+    result: 'Answer quality is checked by a benchmark script against a 30-question golden set.',
     stack: ['Docusaurus', 'FastAPI', 'Qdrant', 'sentence-transformers', 'OpenRouter', 'PostgreSQL (Neon)', 'Alembic'],
     links: [{ label: 'Repository', href: 'https://github.com/metachemist/Physical-AI-Textbook-with-RAG' }],
   },
@@ -73,15 +103,20 @@ const products: FeaturedProject[] = [
     name: 'Evolution of Todo',
     short: 'Full-stack task manager',
     kicker: 'Hackathon · Full stack',
-    context: 'Hackathon project, solo, spec-driven',
-    points: [
-      'Full-stack task manager with JWT auth, layered FastAPI routes / services / schemas and six Alembic migrations.',
-      'Rate-limiting middleware (1,000 requests/hour per user, 100/hour per IP on auth endpoints) with in-memory and Redis adapters and a configurable fail-open / fail-closed policy.',
-      'pytest suites for routes, models and migrations, plus performance and Locust load tests; GitHub Actions CI.',
-      'Developed spec-first, with written specs and ADRs.',
+    summary: 'A full-stack task manager, written spec-first, with a back end built and tested like a production service.',
+    facts: [
+      { label: 'Type', value: 'Hackathon project' },
+      { label: 'Role', value: 'Solo' },
+      { label: 'Process', value: 'Specs and ADRs first' },
     ],
-    highlight: 'Rate limiting that can fail open or closed, load-tested with Locust.',
-    stack: ['Next.js (App Router)', 'TypeScript', 'FastAPI', 'Alembic', 'PostgreSQL (Neon)', 'Redis', 'pytest', 'Locust', 'GitHub Actions'],
+    built: [
+      { label: 'Back end', text: 'FastAPI split into routes, services and schemas, with JWT login and six Alembic migrations.' },
+      { label: 'Rate limits', text: '1,000 requests an hour per user, and 100 an hour per IP on login endpoints, stored in memory or Redis.' },
+      { label: 'Failure policy', text: 'If the limiter\u2019s store is down, it can let traffic through (fail open) or block it (fail closed).' },
+      { label: 'Testing', text: 'pytest for routes, models and migrations, plus performance and Locust load tests in GitHub Actions.' },
+    ],
+    result: 'A rate limiter you can set to fail open or closed, checked under load with Locust.',
+    stack: ['Next.js', 'TypeScript', 'FastAPI', 'Alembic', 'PostgreSQL (Neon)', 'Redis', 'pytest', 'Locust', 'GitHub Actions'],
     links: [
       { label: 'Live demo', href: 'https://focentra-productivity.vercel.app' },
       { label: 'Repository', href: 'https://github.com/metachemist/Evolution-of-TodoList' },
@@ -90,43 +125,56 @@ const products: FeaturedProject[] = [
   {
     id: 'proposal-engine',
     name: 'B2B Proposal Engine',
-    short: 'RAG proposal generation',
+    short: 'Proposal generation',
     kicker: 'Client project · n8n',
-    context: 'Client project, VK Agents',
-    points: [
-      'RAG proposal pipeline in n8n: client brief, GPT-4o-mini metadata classification, pgvector match against past proposals and GPT-4o structured JSON output.',
-      'Output populates a Google Slides template, exports to PDF and syncs to Drive.',
+    summary: 'An n8n workflow that turns a client brief into a finished proposal deck, drawing on the most similar past proposals.',
+    facts: [
+      { label: 'Type', value: 'Client project' },
+      { label: 'For', value: 'VK Agents' },
     ],
-    highlight: 'A Gmail approve/reject webhook gates final delivery.',
+    built: [
+      { label: 'Read the brief', text: 'GPT-4o-mini tags the incoming brief with metadata.' },
+      { label: 'Find similar work', text: 'pgvector (Supabase) matches it against past proposals.' },
+      { label: 'Write', text: 'GPT-4o drafts the new proposal as structured JSON.' },
+      { label: 'Deliver', text: 'Fills a Google Slides template, exports a PDF and saves it to Drive.' },
+    ],
+    result: 'A Gmail approve / reject step means nothing reaches the client until someone signs off.',
     stack: ['n8n', 'GPT-4o', 'GPT-4o-mini', 'OpenAI Embeddings', 'Supabase (pgvector)', 'Google Workspace APIs'],
   },
   {
     id: 'cold-email',
     name: 'Cold-Email System',
-    short: 'Four-workflow outreach',
+    short: 'Outreach automation',
     kicker: 'Client project · n8n',
-    context: 'Client project, VK Agents',
-    points: [
-      'Lead filtering from Google Sheets and ICP-based templates sent through the Zoho Mail API.',
-      'Threaded day-2 and day-3 follow-ups that keep the conversation in one thread.',
-      'Open-tracking webhooks that log engagement to the CRM.',
+    summary: 'An n8n outreach system that sends tailored cold emails, follows up in the same thread and logs every open.',
+    facts: [
+      { label: 'Type', value: 'Client project' },
+      { label: 'For', value: 'VK Agents' },
     ],
-    highlight: 'Four workflows, one thread per lead, every open logged to the CRM.',
+    built: [
+      { label: 'Leads', text: 'Filters leads from Google Sheets and picks a template by ideal customer profile (ICP).' },
+      { label: 'Sending', text: 'Sends through the Zoho Mail API.' },
+      { label: 'Follow-ups', text: 'Day-2 and day-3 follow-ups reply inside the original thread.' },
+      { label: 'Tracking', text: 'Open-tracking webhooks log engagement to the CRM.' },
+    ],
+    result: 'Four workflows, one thread per lead, and every open logged to the CRM.',
     stack: ['n8n', 'Zoho Mail API', 'Google Sheets', 'Webhooks', 'OAuth 2.0'],
   },
   {
     id: 'nlp-error-detection',
     name: 'NLP Based Grammar and Spelling Error Detection',
-    short: 'Layered NLP error detection',
+    short: 'Grammar and spelling checker',
     kicker: 'NLP · Python',
-    context: 'Open-source project',
-    points: [
-      'Layered NLP pipeline that flags spelling and grammar mistakes in English text and highlights them in a Streamlit web app.',
-      'spaCy tokenization and sentence segmentation, then dictionary and edit-distance spelling correction with pyspellchecker.',
-      'About seven hand-written grammar rules over POS tags and the dependency parse.',
-      'Optional T5 seq2seq grammar correction from Hugging Face, diffed against the input; evaluated on a 36-pair minimal-pair test set.',
+    summary: 'A Streamlit web app that finds spelling and grammar mistakes in English text and highlights them.',
+    facts: [{ label: 'Type', value: 'Open-source project' }],
+    built: [
+      { label: 'Text processing', text: 'spaCy splits the text into sentences and words.' },
+      { label: 'Spelling', text: 'pyspellchecker suggests fixes using a dictionary and edit distance.' },
+      { label: 'Grammar', text: 'About seven hand-written rules based on parts of speech and sentence structure.' },
+      { label: 'Optional AI', text: 'A Hugging Face T5 model rewrites the sentence and the changes are shown as a diff.' },
+      { label: 'Testing', text: 'Evaluated on 36 minimal pairs: sentence pairs that differ by a single error.' },
     ],
-    highlight: 'The rule-based layers run offline in milliseconds; the Transformer layer is optional.',
+    result: 'The rule-based layers run offline in milliseconds; the AI layer is optional.',
     stack: ['Python', 'spaCy', 'pyspellchecker', 'Hugging Face Transformers', 'T5', 'Streamlit'],
     links: [
       { label: 'Live demo', href: 'https://nlp-based-grammar-and-spelling-error-detection.streamlit.app/' },
@@ -134,7 +182,6 @@ const products: FeaturedProject[] = [
     ],
   },
 ];
-
 
 function DocIcon() {
   return (
@@ -229,32 +276,65 @@ function ProjectGroup({ projects }: { projects: FeaturedProject[] }) {
             exit={{ opacity: 0, height: 0 }}
             transition={{ duration: 0.45, ease: [0.22, 1, 0.36, 1] }}
           >
-            <div>
-              <p className="pf-study-label">{open.context}</p>
-              <h3>{open.name}</h3>
-              <ul className="pf-study-points">
-                {open.points.map((pt) => (
-                  <li key={pt}>{pt}</li>
-                ))}
-              </ul>
-              <p className="pf-study-lead">{open.highlight}</p>
+            <div className="pf-study-bar">
+              <span>Project details</span>
+              <button type="button" className="pf-close" onClick={() => setOpenId(null)} aria-label={`Close ${open.name}`}>
+                ×
+              </button>
             </div>
-            <div>
-              <p className="pf-study-label">Built with</p>
-              <ul className="sc-mosaic small">
-                {open.stack.map((s) => (
-                  <li key={s}>{s}</li>
-                ))}
-              </ul>
-              {open.links && (
-                <div className="pf-study-links">
-                  {open.links.map((l) => (
-                    <a key={l.href} className="sc-link" href={l.href} target="_blank" rel="noopener noreferrer">
-                      {l.label} <span className="sc-arrow" aria-hidden="true">↗</span>
-                    </a>
+            <div className="pf-study-grid">
+              <div className="pf-study-intro">
+                <h3>{open.name}</h3>
+                <p className="pf-study-kicker">{open.kicker}</p>
+                <p className="pf-study-summary">{open.summary}</p>
+                <dl className="pf-facts">
+                  {open.facts.map((f) => (
+                    <div key={f.label}>
+                      <dt>{f.label}</dt>
+                      <dd>{f.value}</dd>
+                    </div>
                   ))}
-                </div>
-              )}
+                </dl>
+                <p className="pf-stack" aria-label="Built with">
+                  {open.stack.map((t, i) => (
+                    <Fragment key={t}>
+                      {i > 0 && <span aria-hidden="true"> / </span>}
+                      {t}
+                    </Fragment>
+                  ))}
+                </p>
+                {open.links && (
+                  <div className="pf-study-links">
+                    {open.links.map((l) => (
+                      <a key={l.href} className="sc-link" href={l.href} target="_blank" rel="noopener noreferrer">
+                        {l.label} <span className="sc-arrow" aria-hidden="true">↗</span>
+                      </a>
+                    ))}
+                  </div>
+                )}
+              </div>
+              <div className="pf-study-body">
+                {open.problem && (
+                  <section>
+                    <h4>The problem</h4>
+                    <p>{open.problem}</p>
+                  </section>
+                )}
+                <section>
+                  <h4>What I built</h4>
+                  <ul className="pf-built">
+                    {open.built.map((b) => (
+                      <li key={b.label}>
+                        <strong>{b.label}:</strong> {b.text}
+                      </li>
+                    ))}
+                  </ul>
+                </section>
+                <section>
+                  <h4>The result</h4>
+                  <p className="pf-result">{open.result}</p>
+                </section>
+              </div>
             </div>
           </motion.article>
         )}

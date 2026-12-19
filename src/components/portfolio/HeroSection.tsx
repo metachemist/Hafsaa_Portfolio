@@ -5,6 +5,7 @@ import Image from 'next/image';
 import { siteConfig } from '@/lib/site-config';
 import { CodeBackground } from './CodeBackground';
 import { WaveText } from './WaveText';
+import { ResumeMenu } from './ResumeMenu';
 
 interface HeroSectionProps {
   name: string;
@@ -198,56 +199,6 @@ function usePortraitJourney() {
   return { sectionRef, fromRef, toRef, travellerRef };
 }
 
-/** "Download resume" button that opens a menu of the role-specific resumes. */
-function ResumeMenu() {
-  const [open, setOpen] = useState(false);
-  const rootRef = useRef<HTMLDivElement>(null);
-
-  useEffect(() => {
-    if (!open) return;
-    const onPointer = (e: PointerEvent) => {
-      if (!rootRef.current?.contains(e.target as Node)) setOpen(false);
-    };
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') setOpen(false);
-    };
-    document.addEventListener('pointerdown', onPointer);
-    document.addEventListener('keydown', onKey);
-    return () => {
-      document.removeEventListener('pointerdown', onPointer);
-      document.removeEventListener('keydown', onKey);
-    };
-  }, [open]);
-
-  return (
-    <div className="bx-resume" ref={rootRef}>
-      <button
-        type="button"
-        className="bx-btn wave-target"
-        aria-haspopup="true"
-        aria-expanded={open}
-        aria-controls="bx-resume-menu"
-        onClick={() => setOpen((o) => !o)}
-      >
-        <WaveText text="Download resume" />
-        <span aria-hidden="true">{open ? '▴' : '▾'}</span>
-      </button>
-      {open && (
-        <ul id="bx-resume-menu" className="bx-resume-menu">
-          {siteConfig.resumes.map((r) => (
-            <li key={r.href}>
-              <a href={r.href} download onClick={() => setOpen(false)}>
-                {r.role}
-                <span aria-hidden="true">PDF ↓</span>
-              </a>
-            </li>
-          ))}
-        </ul>
-      )}
-    </div>
-  );
-}
-
 export function HeroSection({ name, title, bio, avatarUrl, githubUrl, resumeUrl }: HeroSectionProps) {
   const firstName = name.split(' ')[0];
   const [rolePrimary, ...roleRest] = title.split(' & ');
@@ -334,7 +285,7 @@ export function HeroSection({ name, title, bio, avatarUrl, githubUrl, resumeUrl 
             <a className="bx-btn wave-target" href={githubUrl} target="_blank" rel="noopener noreferrer">
               <WaveText text="GitHub" />
             </a>
-            {resumeUrl && <ResumeMenu />}
+            {resumeUrl && <ResumeMenu menuId="hero-resume-menu" />}
           </div>
         </div>
       </div>

@@ -3,7 +3,7 @@
 import { useState, type FormEvent } from 'react';
 import { RevealHeading } from './RevealHeading';
 import { WaveText } from './WaveText';
-import { siteConfig } from '@/lib/site-config';
+import { ResumeMenu } from './ResumeMenu';
 
 interface ContactSectionProps {
   email: string;
@@ -34,16 +34,7 @@ export function ContactSection({ email, location }: ContactSectionProps) {
 
           <div id="resumes" className="ct-resumes">
             <p>Pick the resume for your role</p>
-            <ul>
-              {siteConfig.resumes.map((r) => (
-                <li key={r.href}>
-                  <a className="wave-target" href={r.href} target="_blank" rel="noopener noreferrer">
-                    <WaveText text={r.role} />
-                    <span aria-hidden="true">PDF ↓</span>
-                  </a>
-                </li>
-              ))}
-            </ul>
+            <ResumeMenu menuId="contact-resume-menu" />
           </div>
         </div>
 
