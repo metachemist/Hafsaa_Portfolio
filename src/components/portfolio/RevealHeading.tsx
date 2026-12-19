@@ -1,7 +1,7 @@
 'use client';
 
-import { Fragment } from 'react';
-import { motion, useReducedMotion, type Variants } from 'framer-motion';
+import { Fragment, useRef } from 'react';
+import { motion, useInView, useReducedMotion, type Variants } from 'framer-motion';
 import type { CSSProperties, ElementType } from 'react';
 import { useHasMounted } from '@/hooks/use-has-mounted';
 
@@ -44,17 +44,25 @@ export function RevealHeading({
     typeof window !== 'undefined' &&
     'IntersectionObserver' in window;
   const words = text.split(' ');
+  // Observe the heading itself, never the words: each word starts translated
+  // out of its overflow-hidden mask, so it is fully clipped and an observer on
+  // the word would report "not in view" forever, leaving it hidden.
+  const headingRef = useRef<HTMLElement>(null);
+  const inView = useInView(headingRef, { once: true, margin: '-12% 0px' });
 
   if (!canAnimate) {
     return (
-      <Tag className={className} style={style}>
+      // The ref goes on this branch too: useInView attaches its observer in an
+      // effect that runs once, while this static branch is rendered. React
+      // reuses this same element when the animated branch takes over.
+      <Tag ref={headingRef} className={className} style={style}>
         {text}
       </Tag>
     );
   }
 
   return (
-    <Tag className={className} style={style} aria-label={text}>
+    <Tag ref={headingRef} className={className} style={style} aria-label={text}>
       {words.map((word, i) => (
         <Fragment key={`${word}-${i}`}>
           <span
@@ -65,8 +73,7 @@ export function RevealHeading({
               style={{ display: 'inline-block', willChange: 'transform', paddingBottom: '0.12em' }}
               variants={wordVariants}
               initial="hidden"
-              whileInView="visible"
-              viewport={{ once: true, margin: '-12% 0px' }}
+              animate={inView ? 'visible' : 'hidden'}
               transition={{ delay: i * stagger, duration: 0.65, ease: [0.22, 1, 0.36, 1] }}
             >
               {word}
