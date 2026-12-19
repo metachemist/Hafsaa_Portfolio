@@ -48,23 +48,25 @@
   --radius: 0.5rem;
 
   /* Editorial design system */
-  --ed-bg: #000000;
+  --ed-bg: #000000;            /* black */
   --ed-surface: #16131a;
   --ed-surface-2: #211c27;
   --ed-text: #ece8f1;
-  --ed-muted: #8a7f99;
-  --ed-border: color-mix(in srgb, var(--ed-accent) 30%, transparent);
-  --ed-border-strong: color-mix(in srgb, var(--ed-accent) 55%, transparent);
-  --ed-accent: #675a78;
-  --ed-soft: #b9b0c6;          /* secondary text */
-  --ed-line: #2e2838;          /* hairlines */
+  /* The site uses exactly four colours: #000000, #16131a, #211c27, #ece8f1.
+     Every token below is one of them. */
+  --ed-muted: #ece8f1;
+  --ed-border: #211c27;
+  --ed-border-strong: #211c27;
+  --ed-accent: #211c27;        /* the dark purple */
+  --ed-soft: #ece8f1;          /* secondary text */
+  --ed-line: #211c27;          /* hairlines */
   --ed-panel: #16131a;         /* section surfaces */
   --ed-panel-strong: #211c27;
-  --ed-nav: #0d0b10;           /* floating nav pill + panel */
+  --ed-nav: #16131a;           /* floating nav pill + panel */
   --ed-footer: #000000;
   --ed-footer-ink: #ece8f1;
-  --ed-footer-soft: #b9b0c6;
-  --ed-footer-line: #2e2838;
+  --ed-footer-soft: #ece8f1;
+  --ed-footer-line: #211c27;
 
   /* Base theme */
   --background: var(--ed-bg);
@@ -81,14 +83,14 @@
   --muted-foreground: var(--ed-muted);
   --accent: var(--ed-text);
   --accent-foreground: var(--ed-bg);
-  --destructive: #7f1d1d;
+  --destructive: #ece8f1;
   --border: var(--ed-border);
   --input: var(--ed-border);
-  --ring: color-mix(in srgb, var(--ed-accent) 40%, transparent);
+  --ring: var(--ed-text);
   --chart-1: var(--ed-accent);
-  --chart-2: #8a7f99;
-  --chart-3: #4f455c;
-  --chart-4: #3a3344;
+  --chart-2: #ece8f1;
+  --chart-3: #16131a;
+  --chart-4: #211c27;
   --chart-5: #211c27;
   --sidebar: var(--ed-surface);
   --sidebar-foreground: var(--ed-text);
@@ -97,7 +99,7 @@
   --sidebar-accent: var(--ed-surface-2);
   --sidebar-accent-foreground: var(--ed-text);
   --sidebar-border: var(--ed-border);
-  --sidebar-ring: color-mix(in srgb, var(--ed-accent) 40%, transparent);
+  --sidebar-ring: var(--ed-text);
 }
 
 @layer base {
@@ -136,7 +138,7 @@
   border-radius: 3px;
 }
 ::-webkit-scrollbar-thumb:hover {
-  background: var(--ed-muted);
+  background: var(--ed-surface-2);
 }
 
 /* Selection */
@@ -147,7 +149,7 @@
 
 /* Focus */
 *:focus-visible {
-  outline: 1px solid var(--ed-accent);
+  outline: 1px solid var(--ed-text);   /* #211c27 is too faint for a focus ring on black */
   outline-offset: 2px;
 }
 
@@ -181,7 +183,7 @@
 
 /* Inline link */
 .ed-link {
-  color: var(--ed-accent);
+  color: var(--ed-text);
   text-decoration: none;
   transition: opacity 0.15s ease;
 }
@@ -197,18 +199,19 @@
   font-size: 0.6875rem;
   font-weight: 500;
   letter-spacing: 0.04em;
-  background: color-mix(in srgb, var(--ed-text) 6%, transparent);
+  background: var(--ed-surface);
   border: 1px solid var(--ed-border);
   border-radius: 999px;
   color: var(--ed-muted);
 }
 
 /* Contribution heatmap cell colors */
+/* Five levels from four colours: #16131a → #211c27 → #ece8f1 stepped by opacity. */
 .contribution-0 { background-color: var(--ed-surface); }
-.contribution-1 { background-color: color-mix(in srgb, var(--ed-accent) 25%, var(--ed-bg)); }
-.contribution-2 { background-color: color-mix(in srgb, var(--ed-accent) 45%, var(--ed-bg)); }
-.contribution-3 { background-color: color-mix(in srgb, var(--ed-accent) 70%, var(--ed-bg)); }
-.contribution-4 { background-color: var(--ed-accent); }
+.contribution-1 { background-color: var(--ed-surface-2); }
+.contribution-2 { background-color: color-mix(in srgb, var(--ed-text) 35%, transparent); }
+.contribution-3 { background-color: color-mix(in srgb, var(--ed-text) 65%, transparent); }
+.contribution-4 { background-color: var(--ed-text); }
 
 /* Fade-in animation */
 @keyframes fade-up {
@@ -256,9 +259,9 @@
 .hx-letter { display: inline-block; line-height: 0.9; color: var(--hx-ink);
   -webkit-text-stroke: 0.008em currentColor; paint-order: stroke fill; }
 .hx-mark { --mark-h: clamp(40px, 7vw, 104px); position: absolute; top: 50%; height: var(--mark-h);
-  transform: translateY(-50%); color: var(--ed-accent); pointer-events: none; }
+  transform: translateY(-50%); color: var(--ed-text); pointer-events: none; }
 .hx-mark svg { display: block; width: 100%; height: 100%; overflow: visible; }
-.hx-mark-depth { color: color-mix(in srgb, var(--ed-accent) 45%, #000); }
+.hx-mark-depth { color: var(--ed-surface-2); }
 .hx-mark-open { width: calc(var(--mark-h) * 0.6875); right: calc(100% + clamp(8px, 1.2vw, 18px)); }
 .hx-mark-close { width: calc(var(--mark-h) * 1.125); left: calc(100% + clamp(8px, 1.2vw, 18px)); }
 
@@ -318,7 +321,7 @@
   color: var(--hx-ink); text-decoration: none; transition: background-color 0.18s, color 0.18s; }
 .bx-btn.primary { background: var(--hx-ink); color: var(--ed-bg); }
 .bx-btn.primary:hover { background: var(--hx-soft); border-color: var(--hx-soft); }
-.bx-btn:not(.primary):hover { background: color-mix(in srgb, var(--ed-text) 8%, transparent); }
+.bx-btn:not(.primary):hover { background: var(--ed-surface); }
 .bx-btn:is(button) { background: none; font-family: inherit; cursor: pointer; }
 .bx-resume { position: relative; }
 .bx-resume-menu { position: absolute; z-index: 20; top: calc(100% + 8px); left: 0; width: max-content; min-width: 100%; margin: 0; padding: 6px;
@@ -452,16 +455,15 @@
 .sk-specimen h3 { max-width: 14ch; margin: 0; font-size: clamp(28px, 2.7vw, 38px); font-weight: 600; letter-spacing: -0.035em; line-height: 1.12; text-wrap: balance; }
 .sk-note { max-width: 34ch; margin: 24px 0 28px; color: var(--sc-soft); font-size: 14px; line-height: 1.6; }
 
-/* Project folders: plain neutral black, no purple */
+/* Project folders: only the four palette colours (#000000, #16131a, #211c27, #ece8f1) */
 .pf-grid, .pf-study {
-  --pf-black: #080808;      /* folder body */
-  --pf-black-2: #111111;    /* back panel, papers */
-  --pf-edge: #2a2a2a;       /* hairline */
-  --pf-edge-hi: #4a4a4a;    /* front flap outline */
-  --pf-glow: #ffffff14;     /* soft hover glow */
+  --pf-black: var(--ed-bg);           /* #000000  folder body */
+  --pf-black-2: var(--ed-surface);    /* #16131a  back panel, papers */
+  --pf-edge: var(--ed-surface-2);     /* #211c27  hairlines */
+  --pf-edge-hi: var(--ed-surface-2);  /* #211c27  front flap outline */
+  --pf-glow: var(--ed-surface-2);     /* #211c27  hover glow */
 }
-/* The site's ink and soft-text colours carry a lavender tint; keep the folders neutral. */
-.pf-folder { --sc-ink: #ededed; --sc-soft: #9b9b9b; --sc-canvas: #080808; }
+.pf-folder { --sc-ink: var(--ed-text); --sc-soft: var(--ed-text); --sc-canvas: var(--ed-bg); }
 .pf-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 28px; padding-top: 24px; }
 .pf-folder { display: block; width: 100%; padding: 0; border: 0; background: none; color: var(--sc-ink); text-align: left;
   cursor: pointer; border-radius: 16px; text-decoration: none; font: inherit; }
@@ -489,8 +491,8 @@
   backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); transform-origin: 50% 100%;
   transition: transform 0.45s var(--sc-ease), box-shadow 0.3s; box-shadow: 0 18px 25px -20px #000c; }
 .pf-folder:is(:hover, :focus-visible, [aria-expanded="true"]) .pf-front { box-shadow: 0 18px 25px -20px #000c, 0 0 28px -6px var(--pf-glow); }
-.pf-front::before { content: ""; position: absolute; top: -17px; left: -1px; width: 46%; height: 22px; border: 1px solid var(--ed-accent);
-  border-bottom: 0; border-radius: 12px 16px 0 0; background: var(--ed-accent); }
+.pf-front::before { content: ""; position: absolute; top: -17px; left: -1px; width: 46%; height: 22px; border: 1px solid var(--ed-surface-2);
+  border-bottom: 0; border-radius: 12px 16px 0 0; background: var(--ed-surface-2); }  /* #211c27 */
 .pf-title { font-size: 20px; font-weight: 700; line-height: 1.15; letter-spacing: -0.02em; }
 .pf-icon { flex-shrink: 0; display: grid; place-items: center; width: 36px; height: 36px; border-radius: 9px;
   background: var(--sc-ink); color: var(--sc-canvas); font-size: 16px; transition: transform 0.3s var(--sc-ease); }
@@ -517,17 +519,17 @@
 .pf-facts dt { color: var(--sc-soft); }
 .pf-facts dd { margin: 0; font-weight: 500; }
 .pf-stack { margin: 22px 0 0; color: var(--sc-soft); font-size: 13px; line-height: 1.8; }
-.pf-stack span { color: var(--ed-accent); }
+.pf-stack span { color: var(--ed-text); }
 .pf-study-intro { position: sticky; top: 110px; align-self: start; }
 .pf-study-body { display: grid; gap: 36px; align-content: start; }
 .pf-study-body h4 { margin: 0 0 12px; font-size: 20px; font-weight: 600; letter-spacing: -0.02em; }
 .pf-study-body p { margin: 0; color: var(--sc-soft); font-size: 15px; line-height: 1.7; }
 .pf-built { display: grid; gap: 12px; margin: 0; padding: 0; list-style: none; }
 .pf-built li { position: relative; padding-left: 18px; color: var(--sc-soft); font-size: 15px; line-height: 1.6; }
-.pf-built li::before { content: ""; position: absolute; left: 0; top: 0.65em; width: 6px; height: 6px; border-radius: 50%; background: var(--ed-accent); }
+.pf-built li::before { content: ""; position: absolute; left: 0; top: 0.65em; width: 6px; height: 6px; border-radius: 50%; background: var(--ed-text); }
 .pf-built strong { color: var(--sc-ink); font-weight: 600; }
-.pf-study-body .pf-result { padding: 16px 18px; border-left: 2px solid var(--ed-accent); border-radius: 0 8px 8px 0;
-  background: linear-gradient(90deg, color-mix(in srgb, var(--ed-accent) 14%, transparent), transparent);
+.pf-study-body .pf-result { padding: 16px 18px; border-left: 2px solid var(--ed-text); border-radius: 0 8px 8px 0;
+  background: var(--ed-surface);
   color: var(--sc-ink); font-size: 16px; line-height: 1.55; }
 
 /* GitHub stats */
@@ -628,7 +630,7 @@
 .nv { position: fixed; top: 30px; left: 0; right: 0; z-index: 60; width: min(320px, calc(100vw - 32px)); margin-inline: auto;
   font-family: var(--font-grotesk), "Space Grotesk", Arial, sans-serif; }
 .nv-pill { display: flex; align-items: center; justify-content: space-between; gap: 12px; height: 60px; padding: 0 16px;
-  border-radius: 16px; background: color-mix(in srgb, var(--ed-nav) 88%, transparent); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
+  border-radius: 16px; background: var(--ed-nav); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
   box-shadow: 0 10px 30px -18px #000; }
 .nv-name { padding: 0; border: 0; background: none; color: var(--sc-ink); font: inherit; font-size: 20px; font-weight: 700; letter-spacing: -0.02em; cursor: pointer; }
 .nv-menu-btn { display: grid; place-items: center; width: 44px; height: 36px; border: 0; border-radius: 8px; background: var(--sc-ink);

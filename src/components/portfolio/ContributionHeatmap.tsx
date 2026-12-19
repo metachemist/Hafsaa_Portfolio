@@ -52,11 +52,13 @@ const getLevel = (count: number): 0 | 1 | 2 | 3 | 4 => {
   return 4;
 };
 
+// Five levels from the four-colour palette: #16131a → #211c27 → #ece8f1,
+// with the light colour stepped by opacity for the two middle-high levels.
 const cellColors = [
   'var(--ed-surface)',
-  'color-mix(in srgb, var(--ed-accent) 45%, var(--ed-bg))',
-  'var(--ed-accent)',
-  'color-mix(in srgb, var(--ed-accent) 50%, var(--ed-text))',
+  'var(--ed-surface-2)',
+  'color-mix(in srgb, var(--ed-text) 35%, transparent)',
+  'color-mix(in srgb, var(--ed-text) 65%, transparent)',
   'var(--ed-text)',
 ];
 
