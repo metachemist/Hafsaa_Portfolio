@@ -1,2 +1,2 @@
 # Portfolio
-<img src="https://i.ibb.co/mrv8dTXz/portfolio-hero-section.png" width="120" />
+<img src="https://i.ibb.co/mrv8dTXz/portfolio-hero-section.png" width="300" />
