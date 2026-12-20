@@ -17,13 +17,8 @@ interface HeroSectionProps {
 }
 
 const TITLE_LINES = ['FORWARD', 'DEPLOYED', 'AI ENGINEER'];
-const ROLES = [
-  '/FORWARD DEPLOYED AI ENGINEER',
-  '/AI ENGINEER',
-  '/FULL STACK ENGINEER',
-  '/SOFTWARE ENGINEER',
-  '/BACKEND ENGINEER',
-];
+/** The role typed in the hero's bottom-right corner. Add more to cycle through them. */
+const ROLES = ['/FORWARD DEPLOYED AI ENGINEER'];
 
 const HERO_CODE = `const hafsa = {
   roles: ["Forward Deployed AI", "AI", "Full Stack", "Software", "Backend"],
@@ -104,6 +99,7 @@ function useTypedCycle(phrases: string[], delay = 900) {
         i += 1;
         setTyped(text.slice(0, i));
         if (i < text.length) timer = setTimeout(tick, 38 + Math.random() * 40);
+        else if (phrases.length === 1) return; // a single phrase stays put once typed
         else {
           deleting = true;
           timer = setTimeout(tick, 2200);

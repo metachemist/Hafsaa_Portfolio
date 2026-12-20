@@ -64,13 +64,16 @@ const cellColors = [
 
 const formatMonthLabels = (weeks: ContributionWeek[]) => {
   let last = '';
-  return weeks.map((week, i) => {
+  const labels = weeks.map((week, i) => {
     const d = new Date(`${week.firstDay}T00:00:00Z`);
     const m = d.toLocaleString('en-US', { month: 'short', timeZone: 'UTC' });
     const show = i === 0 || m !== last;
     if (show) last = m;
     return show ? m : '';
   });
+  // A label is ~2 columns wide; drop one whose month is cut short (e.g. the
+  // partial first month) so it doesn't run into the next label.
+  return labels.map((m, i) => (m && labels.slice(i + 1, i + 3).some(Boolean) ? '' : m));
 };
 
 export function ContributionHeatmap({ username }: ContributionHeatmapProps) {

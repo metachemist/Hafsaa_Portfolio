@@ -30,11 +30,11 @@ const products: FeaturedProject[] = [
     id: 'rehnuma',
     name: 'Rehnuma',
     short: 'Admissions assistant',
-    kicker: 'Final year project · RAG',
+    kicker: 'Final year project I · RAG',
     summary:
       'A chat assistant that answers University of Karachi admission questions in English and Roman Urdu, using the university\u2019s own documents.',
     facts: [
-      { label: 'Type', value: 'Final year project' },
+      { label: 'Type', value: 'Final year project I' },
       { label: 'Hosting', value: 'Vercel, Render, Neon' },
     ],
     problem:
@@ -54,6 +54,31 @@ const products: FeaturedProject[] = [
       { label: 'Live demo', href: 'https://hybrid-retrieval-based-conversation-indol.vercel.app' },
       { label: 'Repository', href: 'https://github.com/metachemist/Hybrid-Retrieval-Based-Conversational-Assistant-for-University-Admissions' },
     ],
+  },
+  {
+    id: 'mcp-trust-layer',
+    name: 'MCP Trust Layer',
+    short: 'Guardrails for AI tool calls',
+    kicker: 'Final year project II · Security',
+    summary:
+      'A guard that sits between an AI assistant and the tools it can use, checking every action against a policy before anything happens.',
+    facts: [
+      { label: 'Type', value: 'Final year project II' },
+      { label: 'Role', value: 'Solo' },
+    ],
+    problem:
+      'Through MCP, an assistant can delete files, send email or issue refunds. A poisoned tool description or an instruction hidden in a document can talk it into doing real damage.',
+    built: [
+      { label: 'Policy proxy', text: 'Wraps any MCP server and checks each tool call against a YAML policy: allow, deny, redact or hold for a person to approve.' },
+      { label: 'Three checks', text: 'Rules on the request (recursive deletes, secret files, refund limits and hourly caps), redaction of keys and passwords in results, and pinned tool definitions that catch tools changed after approval.' },
+      { label: 'Approvals', text: 'A local dashboard to approve or deny held calls, locked to this machine with a per-launch token so a web page cannot approve for you.' },
+      { label: 'Audit log', text: 'Every decision is chained to the previous one with SHA-256, so a verify command spots any edited or deleted record.' },
+      { label: 'Evaluation', text: '73 scripted scenarios (45 attacks, 28 normal tasks) replayed against mock file, payment and email servers, including a held-out set written before tuning; 72 pytest tests.' },
+    ],
+    result:
+      'Attacks that got through fell from 96% with no guard to 11% under the full policy (33% on the held-out set), while 89% of normal tasks still finished and each call took 3.7 ms longer.',
+    stack: ['Python', 'MCP', 'Pydantic', 'PyYAML', 'pytest', 'uv'],
+    links: [{ label: 'Repository', href: 'https://github.com/metachemist/mcp-trust-layer' }],
   },
   {
     id: 'digital-fte',
@@ -77,6 +102,33 @@ const products: FeaturedProject[] = [
     result: 'Nothing goes out without a human approval, and every action lands in an audit log.',
     stack: ['Python', 'Claude Code skills', 'Playwright', 'Gmail API', 'Odoo CRM', 'PM2', 'Docker', 'Obsidian'],
     links: [{ label: 'Repository', href: 'https://github.com/metachemist/Full-Time-Employee' }],
+  },
+  {
+    id: 'learn-mcp',
+    name: 'Learn MCP',
+    short: 'Remote MCP servers',
+    kicker: 'Bootcamp · MCP',
+    summary:
+      'Remote MCP servers on Cloudflare Workers that Claude and ChatGPT can connect to, built step by step in a Panaversity bootcamp.',
+    facts: [
+      { label: 'Type', value: 'Bootcamp work' },
+      { label: 'Scope', value: 'Steps 00 to 02' },
+      { label: 'Hosting', value: 'Cloudflare Workers' },
+    ],
+    built: [
+      { label: 'Stateless server', text: 'Builds a fresh MCP server for every request, so any copy of the Worker can answer any call.' },
+      { label: 'Concurrency test', text: '20 tool calls at once, which catches a shared-server bug that one-at-a-time tests miss.' },
+      { label: 'Notes tools', text: 'List, read, save and delete notes in Workers KV, with paged lists, strict Zod schemas, helpful error messages and a warning flag on delete.' },
+      { label: 'Tool design', text: 'A written side-by-side of a deliberately bad tool and a good one, showing why the model picks the good one.' },
+      { label: 'Testing', text: '17 tests in the Workers runtime, plus plain-language prompts tried in Claude and ChatGPT.' },
+    ],
+    result:
+      'Claude picked the right tool for all five plain-language prompts; ChatGPT did too once the connector had a clear name and description.',
+    stack: ['TypeScript', 'Cloudflare Workers', 'Workers KV', 'MCP', 'Zod', 'Vitest'],
+    links: [
+      { label: 'Step 01 code', href: 'https://github.com/metachemist/learn-mcp/tree/main/step-01-hello-world' },
+      { label: 'Step 02 code', href: 'https://github.com/metachemist/learn-mcp/tree/main/step-02-tool-design' },
+    ],
   },
   {
     id: 'physical-ai',
@@ -124,7 +176,7 @@ const products: FeaturedProject[] = [
   },
   {
     id: 'proposal-engine',
-    name: 'B2B Proposal Engine',
+    name: 'B2B Proposal Generation Engine',
     short: 'Proposal generation',
     kicker: 'Client project · n8n',
     summary: 'An n8n workflow that turns a client brief into a finished proposal deck, drawing on the most similar past proposals.',
@@ -143,7 +195,7 @@ const products: FeaturedProject[] = [
   },
   {
     id: 'cold-email',
-    name: 'Cold-Email System',
+    name: 'Cold Emailing System for Zoho Mail',
     short: 'Outreach automation',
     kicker: 'Client project · n8n',
     summary: 'An n8n outreach system that sends tailored cold emails, follows up in the same thread and logs every open.',
@@ -159,27 +211,6 @@ const products: FeaturedProject[] = [
     ],
     result: 'Four workflows, one thread per lead, and every open logged to the CRM.',
     stack: ['n8n', 'Zoho Mail API', 'Google Sheets', 'Webhooks', 'OAuth 2.0'],
-  },
-  {
-    id: 'nlp-error-detection',
-    name: 'NLP Based Grammar and Spelling Error Detection',
-    short: 'Grammar and spelling checker',
-    kicker: 'NLP · Python',
-    summary: 'A Streamlit web app that finds spelling and grammar mistakes in English text and highlights them.',
-    facts: [{ label: 'Type', value: 'Open-source project' }],
-    built: [
-      { label: 'Text processing', text: 'spaCy splits the text into sentences and words.' },
-      { label: 'Spelling', text: 'pyspellchecker suggests fixes using a dictionary and edit distance.' },
-      { label: 'Grammar', text: 'About seven hand-written rules based on parts of speech and sentence structure.' },
-      { label: 'Optional AI', text: 'A Hugging Face T5 model rewrites the sentence and the changes are shown as a diff.' },
-      { label: 'Testing', text: 'Evaluated on 36 minimal pairs: sentence pairs that differ by a single error.' },
-    ],
-    result: 'The rule-based layers run offline in milliseconds; the AI layer is optional.',
-    stack: ['Python', 'spaCy', 'pyspellchecker', 'Hugging Face Transformers', 'T5', 'Streamlit'],
-    links: [
-      { label: 'Live demo', href: 'https://nlp-based-grammar-and-spelling-error-detection.streamlit.app/' },
-      { label: 'Repository', href: 'https://github.com/metachemist/NLP-Based-Grammar-and-Spelling-Error-Detection' },
-    ],
   },
 ];
 
