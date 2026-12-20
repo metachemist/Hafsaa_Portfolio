@@ -1,2 +1,2 @@
 # Portfolio
-<img src="screenshots/portfolio-hero.png" width="300" />
+<img src="screenshots/portfolio-hero.png" width="100%" />
